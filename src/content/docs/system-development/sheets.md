@@ -620,6 +620,11 @@ over the sheet, a browser goes to it. A plain `<a href="/item/broadsword">` does
 link is usually enough; in a browser it leaves the sheet, so give it `target="_blank"` to keep the
 sheet open.
 
+In a browser, the page it opens is signed in by the browser's
+[page-load cookie](/reference/server-api/#page-loads), also inside the web client's dialog: an
+entry the person may not see — hidden from players — is a Not Found page, the same as one that
+doesn't exist. Inside a web client served from elsewhere than the app, pages open as a guest's.
+
 ## Optional scripts
 
 `ep.js` loads nothing else by itself. Add what your sheet needs as script tags, after it:
@@ -904,11 +909,46 @@ The same sheet runs in both, with a few differences:
 | `EP.roll` with a `roller` | Your dice; the app computes the result | The same |
 | `EP.query` | The same | The same |
 | `store.client` | `app` | `browser` |
+| Signed in | Always, as the GM | As the person who signed in, or a guest; see [Who is looking](#who-is-looking) |
+| `store.writable` | `true` | Whether this client may change the entity |
 | Without a connection | Doesn't happen | Writes are refused and inputs disabled, see [Without a connection](#without-a-connection) |
 
 A browser that can't reach the app when the page loads gets a rejected `connect()`, so give the user
 a message and let them reload. Once a sheet is open, it reconnects by itself, and `status` says what
 is happening.
+
+### Who is looking
+
+In a browser, the person looking at a sheet may be the character's player, another player, or a
+guest who can only watch (see [Players and sign-in](/guides/remote-play/#players-and-sign-in)). The
+SDK signs the connection in before its first request, with the first of:
+
+1. `EP.configure({ accessToken })`, for a page that signs in its own way;
+2. the access token the web client or the server's front page stored for this server, when the
+   sheet is served by the app — they share the origin, so a player who signed in there is signed in
+   here;
+3. `#accessToken=…` in the sheet's address, which a web client served from elsewhere adds. The SDK
+   stores it, and removes it from the address.
+
+A token the app refuses is forgotten, and the sheet carries on as a guest. `EP.session` says who
+the connection is, `{ role, permissions, name?, player? }`, or `null` for a guest — and in the
+app's web views, which act for the GM.
+
+`store.writable` says whether this client may change the entity: `true` in the app and for the
+character's own player, `false` for a guest or someone else's character. `EP.field` and `EP.bind`
+keep their inputs disabled when it is `false`; draw your own controls read-only too. It is a hint
+— every write is still checked, and refused with `notAllowed` (signed in) or `unauthenticated`
+(a guest). A guest who can only watch may not roll either.
+
+An entity the client may not see — hidden from players, or another player's character in a
+system that hides characters — is refused with `noSuchEntity`, so `connect()` rejects as if it
+didn't exist.
+
+:::caution[Scripts on the app's origin act for whoever is signed in]
+A sheet runs on the app's own address, as do the web client, other sheets, and modules' and
+campaigns' `scripts/custom.js`. Any script there can use the sign-in stored for that address: a
+player's, or, on a GM's device, the GM code's full control. Install sheets and content you trust.
+:::
 
 ## Where rules go
 

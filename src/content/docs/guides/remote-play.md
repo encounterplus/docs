@@ -8,7 +8,7 @@ web server, your players open a page in any modern browser, and they see the map
 order and the shared log — and, if you allow it, move their own tokens.
 
 There is nothing for players to install and nothing to sign up for. They do not need Encounter+, an
-Apple device or an account: a browser and a link is all it takes.
+Apple device or an account: a browser, a link and a short code from you is all it takes.
 
 :::note
 Remote play is part of the **Premium subscription**. Without it the Remote Play section is not shown.
@@ -69,11 +69,20 @@ http://192.168.1.42:8080/client/
 That address only works for people on the same network as you. For players elsewhere, see
 [Playing over the internet](#playing-over-the-internet).
 
-### 4. Have players join
+### 4. Add your players
 
-Each player opens the link, sets their **name** and **color** in the client's own settings, and — if
-you have set interactions to *Token* — picks the token they control. From then on their moves show
-up on your map, and yours on theirs.
+**Settings → Remote Play → Players & Sign-in → Add Player.** Each player gets a name, a
+colour and a code like `FLK-DRP`. Then, in the [campaign settings](/guides/campaigns-and-modules/#party),
+give each party member to the player who plays them. See [Players and sign-in](#players-and-sign-in).
+
+### 5. Have players join
+
+Each player opens the link and types their code once. The device stays signed in from then on, so
+next session they just open the link. Their messages and rolls carry their name and colour, they can
+change their own characters' sheets, and — with interactions set to *Token* — move their own tokens.
+From then on their moves show up on your map, and yours on theirs.
+
+Players who'd rather just watch, or a TV showing the map, can tap **Continue as Guest**.
 
 ## What players see
 
@@ -90,16 +99,126 @@ notes, the DM layer and hidden tokens stay on your device.
 
 ### What players may touch
 
-**Settings → Remote Play → Interactions** decides that:
+**Settings → Remote Play → Interactions** decides that, for players who signed in:
 
 | Option | Effect |
 | --- | --- |
 | **All** | Anyone can move anything |
-| **Token** | Each player moves only the token they picked in the client |
+| **Token** | Each player moves only their own characters' tokens, and tokens you [give them](#giving-tokens-to-players) |
 | **None** | View only |
 
 *Token* is the usual choice. Note that tokens can be moved through walls unless the map has
-restricted movement enabled.
+restricted movement enabled. Guests who haven't signed in only watch, unless you
+[let them do everything](#guests).
+
+## Players and sign-in
+
+**Settings → Remote Play → Players & Sign-in.**
+
+Signing in tells the app who is at each browser, so it knows whose characters they are and what
+they may change. It's one code per person — no accounts, no passwords, nothing to approve.
+
+### Players
+
+**Add Player** creates a player with a code. Hand the code to the player — read it out, or send it.
+They type it once on each device they use, and stay signed in there; the same code works on their
+phone, tablet and laptop alike.
+
+Tap a player to change their name or colour, or to manage their code:
+
+- **New Code** replaces the code and signs out every device that used the old one. Use it when a
+  code got around, or a device is lost.
+- **Turn Off Sign-in** signs the player out everywhere and keeps them without a code, until you turn
+  it on again.
+- **Delete Player** signs them out and removes them.
+
+Players belong to the app, not to a campaign, so the same player can play in several campaigns.
+
+### Their characters
+
+Which character a player plays is set per campaign, in the [party](/guides/campaigns-and-modules/#party):
+pick the player beside each party member. A player signed in then:
+
+- can change their own characters, on their sheets — and only those,
+- moves their own characters' tokens, with interactions set to *Token* — the web client knows
+  which ones, so there is no token to pick in its settings,
+- finds their characters on the server's front page.
+
+### Giving tokens to players
+
+Most tokens on a map — monsters, NPCs, scenery — are moved by you alone, and a player character's
+token is moved by whoever plays that character. That is what every token does until you say
+otherwise. To hand a token to someone else — a summoned wolf, a hireling, the party's cart, a hero
+who is charmed for a fight — edit the token and pick who controls it under **Players → Controlled
+By**:
+
+| Option | Who moves it, with interactions set to *Token* |
+| --- | --- |
+| **Default** | Only you, or the player whose character it is |
+| **All Players** | Every player who signed in |
+| *a player* | That player only — even when the token is someone else's character |
+
+**Default** decides from the token's character. The token stands for an entity in the library — the
+one it was placed from, shown under **Reference** in the token editor. If that entity is a party
+member with a player picked in the [campaign settings](/guides/campaigns-and-modules/#party) of the
+campaign you're playing, that player moves the token. Otherwise — a monster, an NPC nobody plays, a
+token without a reference, or a character from another campaign's party — only you do. Changing a
+member's player in the campaign settings takes effect as you save, also for players already
+connected.
+
+Picking **All Players** or a player overrides that, for this token only: other tokens of the same
+entity keep **Default**, so giving one summoned wolf to a player doesn't give them every wolf. A
+player picked here replaces the character's own player for as long as you leave it — pick
+**Default** again to hand the token back.
+
+In the app you move every token, whatever is picked here, and so does a browser signed in with the
+GM code, unless interactions are set to *None*.
+
+The section shows once you have added a player. The choice stays with the token, on this device: it
+isn't exported with the map, and deleting the player sets the token back to **Default**.
+
+### Guests
+
+**Guests** decides what a browser may do without signing in:
+
+| Option | Effect |
+| --- | --- |
+| **No Access** | Every web client must sign in with a code |
+| **View Only** | Web clients can watch without signing in; changes need a code. The default |
+| **Full Access** | Web clients can do everything without signing in, as before sign-in existed. No restrictions, be careful! |
+
+*View Only* suits a TV or a second screen showing the map: it never needs a code.
+
+### Game Master code
+
+**Turn On GM Code** gives you a code that signs a device in with full control, like the app itself —
+a touch screen lying on the table running the map, say. It is off until you turn it on; turn it off
+again when no other device needs it.
+
+### API keys
+
+Tools such as Stream Deck, stream overlays or other apps sign in with an **API key** instead of a
+code. **Add API Key** asks for a name and whether the key may only read or also change things, then
+shows the key once — copy it into the tool right away. **Revoke** a key to cut the tool off. See the
+[Server API](/reference/server-api/#authentication) for how tools use it.
+
+### The front page
+
+The server's own address — `http://192.168.1.42:8080/`, without `/client/` — is a small front page.
+It opens the web client, and a player who signs in there sees their characters and opens their
+sheets directly, already signed in. The web client and the front page share the sign-in, so signing
+in on one signs in the other.
+
+### Things to know
+
+- **The connection isn't encrypted.** Codes keep out people who stumble on the address, but anyone
+  who can watch your network could read them. Over the internet, treat what players can see as
+  public.
+- **What players see.** Players and guests see everything in your library except entries you
+  [hide from players](/guides/library/#hiding-entries-from-players) and types the game system hides,
+  plus their own characters. A hidden entry stays out of their lists and pickers, and its page and
+  sheet don't open for them. With a web client you host yourself rather than the one the app
+  serves, hidden entries' pages don't open on a GM's browser either.
 
 ## Playing over the internet
 
@@ -141,6 +260,17 @@ Check, in this order:
 The server speaks plain HTTP, so a browser that upgrades the address to `https` will fail to
 connect. Have the player type the `http://` address in full, and if the browser still rewrites it,
 try a private/incognito window or clear the site data for that address.
+
+### A hidden entry's page says Not Found on a GM device
+
+The browser lost its sign-in for pages, which happens when cookies are cleared. Open
+**Settings** in the web client, **Sign Out**, and sign in again with the GM code. With a web
+client you host yourself, hidden entries' pages never open in a browser; use the app.
+
+### The web client keeps asking for the code
+
+The code was replaced or turned off since the device signed in, or the player was deleted. Hand the
+player their current code from **Players & Sign-in**.
 
 ### It says it is disconnected, or players drop mid-session
 

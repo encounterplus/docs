@@ -125,6 +125,17 @@ Content can be sorted into groups — folders, in effect. Use **Move To** to fil
 Tap **Select** to switch a list into selection mode, then pick entries to export, move or delete
 together. **Select All** takes the lot.
 
+### Hiding entries from players
+
+Players and guests on the [web client](/guides/remote-play/) see your whole library in pickers and
+lists, unless you hide entries from them. Long-press an entry (right-click on a Mac) and choose
+**Hide from Players**; a crossed-out eye after its name marks it. **Show to Players** undoes it.
+To hide several at once, tap **Select**, pick them, and use the **Players** button.
+
+Hidden entries are left out of every list and picker a player's browser shows, and their pages and
+sheets don't open for players. A player always sees their own characters. A game system can also hide a whole type, such as monsters, by default; **Show to
+Players** reveals single entries of it.
+
 ### Campaigns and modules
 
 Groups tidy a list. Campaigns and modules organise material into adventures, which is a different

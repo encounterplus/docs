@@ -42,15 +42,12 @@ The server is off by default and is part of the Premium subscription. Turn it on
 curl http://192.168.1.42:8080/api
 ```
 
-:::danger[There is no authentication]
-Anyone who can reach the port can read your campaign and write to it. There are no tokens, no
-passwords and no per-client permissions, and `Access-Control-Allow-Origin` is `*`, so any web page
-your browser loads can read from a server it can reach. The WebSocket refuses pages from elsewhere
-on the internet, see [Who can connect](#who-can-connect), but anything on your network can still
-connect directly.
-
-Run it on a trusted network. If you forward the port to the internet — the app can do this over
-UPnP — understand that you are publishing an unauthenticated read/write interface.
+:::caution[Plain HTTP]
+Clients [sign in](#authentication) with a code or an API key, and by default a client that hasn't
+can only watch. The server speaks plain HTTP, though, so codes, access tokens and keys cross the
+network unencrypted. Sign-in keeps out people who find the address, not someone who can read your
+network traffic. On a network you don't trust, or with the port forwarded to the internet, treat
+anything a client can see as visible to others.
 :::
 
 ### Errors
@@ -64,14 +61,190 @@ Failures return a status code and a one-key JSON body:
 | Status | Meaning |
 | --- | --- |
 | `400 Bad Request` | The body could not be parsed, or an `id` in the body disagrees with the one in the path |
+| `401 Unauthorized` | Sign in first, or the access token or API key sent isn't valid; see [Authentication](#authentication) |
+| `403 Forbidden` | Signed in, but not allowed to do this |
 | `404 Not Found` | No object with that id, or no entity collection by that name in the loaded game system |
+| `429 Too Many Requests` | Too many wrong codes; `Retry-After` says when to try again |
 | `202 Accepted` | Used only by `/api/import` — the request was handed to the app, not completed |
 
 ### CORS
 
-Preflight responses currently advertise `Access-Control-Allow-Methods: GET, OPTIONS`, so a
-cross-origin `PUT` or `PATCH` from a browser is refused even though the endpoint exists.
-Same-origin callers and non-browser clients are unaffected.
+`Access-Control-Allow-Origin` is `*`, and browsers may send the `Authorization` header and read
+`WWW-Authenticate` and `Retry-After`. Preflight responses advertise `GET, POST, DELETE, OPTIONS` for
+[`/api/session`](#authentication), so a page served from elsewhere can sign in and out, and
+`GET, OPTIONS` everywhere else, so a cross-origin `PUT` or `PATCH` from a browser is refused even
+though the endpoint exists. Same-origin callers and non-browser clients are unaffected.
+
+## Authentication
+
+Who a client is decides what it may do. There are four kinds:
+
+| Role | Who | Signs in with | May |
+| --- | --- | --- | --- |
+| `guest` | Anyone who hasn't signed in | Nothing | What the GM's **Guests** setting allows: nothing, watch, or everything |
+| `player` | A person at the table | Their code | Watch, play on the map, change their own characters |
+| `gm` | A second device run by the GM, such as a touch screen | The GM code | Everything, like the app |
+| `integration` | A tool: Stream Deck, an overlay, another app | An API key | Read, or read and write, as the key allows |
+
+The GM sets all of this up in **Settings → Remote Play → Players & Sign-in**: the guest
+level, a code per player, the GM code (off until turned on) and API keys. See
+[Remote Play](/guides/remote-play/#players-and-sign-in).
+
+A role is a name for a set of **permissions** — `read`, `write`, or both — and a **scope**, which
+entities they apply to:
+
+| | `read` | `write` |
+| --- | --- | --- |
+| **Guests, watching** | What players may see | Nothing |
+| **Players** | Their characters, and what players may see | Their characters; the map, as remote interaction allows |
+| **GM, full guests, API keys** | Everything | Everything (keys with `write` only) |
+
+What players may see is every entity the GM hasn't hidden from them: see
+[Hiding entries from players](/guides/library/#hiding-entries-from-players), and a system can hide
+a whole type with [`visibility`](/system-development/config/#per-entity-configuration). A player's
+characters are the party members the GM gave them in the [campaign
+settings](/guides/campaigns-and-modules/#party) of the campaign being played.
+
+### Credentials
+
+People type a **code**, six letters and digits shown as `ABC-DEF`, and the app answers with an
+**access token** (`ept_…`) that the client keeps and sends from then on. Codes can be reused, so a
+player signs in on every device they have with the same code; a new code signs out every device
+that used the old one. **API keys** (`epk_…`) are made in the app, shown once, and sent as they
+are. Both go in a header:
+
+```
+Authorization: Bearer ept_4mQ…
+```
+
+A request without one is a guest's. A credential that isn't valid — revoked, signed out, from a
+code that was replaced — is refused with `401` and `WWW-Authenticate: Bearer error="invalid_token"`,
+never treated as a guest, so a client learns it has to sign in again. An `Authorization` header with
+any other scheme, such as a reverse proxy's `Basic`, is ignored.
+
+Access tokens and keys don't expire, and the app stores only their hashes: a lost key can't be shown
+again, only revoked and replaced.
+
+### `GET /api/server`
+
+Who the app is, and what a client may do without signing in. Open to everyone, with or without a
+credential.
+
+```json
+{ "id": "155e17fb-…", "version": "5.2.0", "auth": { "guest": "view" } }
+```
+
+| Field | Notes |
+| --- | --- |
+| `id` | Stays the same across launches and address changes: keep sign-ins by it, not by address |
+| `version` | The app's version |
+| `auth.guest` | `none` (every client must sign in), `view` (watch without signing in) or `full` (everything without signing in, as before sign-in existed) |
+
+An app older than sign-in answers this path with something else — a `404`, or not JSON — so a
+client that finds no `auth` treats the app as one without sign-in.
+
+### `GET /api/session`
+
+Who the request's credential signs in as; a guest without one.
+
+```json
+{
+  "role": "player",
+  "permissions": ["read", "write"],
+  "name": "Shelly",
+  "player": { "id": "9B81…", "name": "Shelly", "color": "#E0FF00" },
+  "characters": [
+    { "id": "3335…", "name": "Aldric Thorne", "kind": "Character", "detail": "Warrior",
+      "url": "/sheets/default/?id=3335…" }
+  ]
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `role`, `permissions` | As above |
+| `name` | The player's, or the API key's |
+| `player` | The player signed in as, for `player` |
+| `characters` | Only for `player`: their characters in the campaign being played, by name. `url` opens one in a browser: the type's [sheet](/system-development/sheets/) when it has one, else its HTML view; absent for a type that only renders in the app. `detail` is the line under the name in the app's library, `image` and `icon` as in [listed entries](#listing-entries). Empty when no character is assigned |
+
+### `POST /api/session`
+
+Signs in with a code, `{ "code": "ABC-DEF" }` — case, spaces and the dash don't matter. Answers
+`201 Created` with the session, as `GET /api/session` describes it, plus the `accessToken`. This is
+the only time the access token is sent. The answer also sets the browser's
+[page-load cookie](#page-loads); a page on another origin can't keep it, and ignores it.
+
+```bash
+curl -X POST http://192.168.1.42:8080/api/session \
+  -H 'Content-Type: application/json' \
+  -d '{"code": "FLK-DRP"}'
+```
+
+A wrong code is `401`. After five wrong codes in a minute from one address, every attempt from it is
+`429` with `Retry-After`, the right code included, until the first of them is a minute old.
+
+### `DELETE /api/session`
+
+Signs out the access token the request sends: `204`, also when there is none or it was already
+signed out. An API key is `400`: keys are revoked in the app. The answer always clears the
+[page-load cookie](#page-loads).
+
+### What a request needs
+
+Every path under `/api` is checked by its method alone, so new endpoints are covered too:
+
+| Request | Needs |
+| --- | --- |
+| `GET /api/server`, anything on `/api/session` | Nothing |
+| `GET /api/clients` | `write`, unscoped: the GM, full guests, keys with `write` |
+| Any other `GET` | `read` |
+| Anything else: `PUT`, `PATCH`, `POST` | `write`, unscoped |
+
+Reads are then narrowed by scope: lists leave out entities the client may not see, and fetching one
+is a `404`. Writes over REST need `write` on everything, so **players make no REST writes**: they
+change their characters through the WebSocket, where every write is checked against the entity's
+[model schema](/system-development/schemas/) — see [Entity subscriptions](#entity-subscriptions).
+
+A refused guest gets `401` with `WWW-Authenticate: Bearer`, since signing in may help; a refused
+client that is signed in gets `403`.
+
+### Page loads
+
+A browser following a link sends no `Authorization` header, so [signing in](#post-apisession) also
+sets a cookie that signs in the browser's page loads, and [signing out](#delete-apisession) clears
+it. Nothing else sets it.
+
+```
+Set-Cookie: encounterplus-155e17fb-…=ept_4mQ…; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax
+```
+
+| | |
+| --- | --- |
+| **Name** | `encounterplus-<server id>`, the `id` of [`GET /api/server`](#get-apiserver): cookies ignore the port, so two apps on one machine keep their own |
+| **Value** | The access token, so a new code, a sign-out or a deleted player ends it at once |
+| **Lifetime** | 400 days, the most browsers keep a cookie |
+| **Counts for** | `GET` and `HEAD` outside `/api`, without an `Authorization` header. It opens pages and never authorizes anything else; the API always wants the header |
+
+A cookie whose token is gone counts as a guest's, and the answer removes it. It isn't `Secure`,
+since the server is plain HTTP.
+
+An entity's page at its reference address, `/monster/goblin`, is a `404` to a client that may not
+see the entity, the same as for an entity that doesn't exist. With the cookie, a player opens their
+own characters and what players may see, and a GM device everything, also from a sheet that
+navigates its frame there.
+
+A browser that lost the cookie but kept its sign-in opens pages as a guest until it signs out and
+in again.
+
+A cookie belongs to the app's address, so only pages the app serves get it. A web client served
+from elsewhere signs in its API requests and its socket as usual, but the pages it frames open as a
+guest's — browsers send a `SameSite=Lax` cookie only between pages of the same site, and the
+exception, `SameSite=None`, needs HTTPS. Entities hidden from players are a `404` there, even on a
+GM device.
+
+The rest of the content outside `/api` — the web client, module and campaign files, pages, sheets'
+files and the landing page at `/` — is served to anyone who can reach the port. A sheet only shows
+an entity through the protocol, which checks access.
 
 ## Game state
 
@@ -146,7 +319,8 @@ See [System](/reference/schema/system/) and
 
 ### `GET /api/clients`
 
-The clients currently connected over WebSocket.
+The clients currently connected over WebSocket, with their addresses, so it needs `write` on
+everything: the GM, full guests and API keys with `write`.
 
 ```json
 [
@@ -232,8 +406,8 @@ Both writes notify the app, so open views redraw, and a unique entity's linked c
 updated to match.
 
 Neither write is checked against the entity type's [model schema](/system-development/schemas/),
-and neither is limited by remote interaction: until there are permissions, every client can change
-every entity. A [sheet](/system-development/sheets/) writes through
+so both need `write` on everything — the GM, full guests and API keys with `write`. A player
+can't use them, and a [sheet](/system-development/sheets/) writes through
 [entity subscriptions](#entity-subscriptions) instead, where every write is checked.
 
 ## Combatants
@@ -265,6 +439,9 @@ Tokens are the pieces on the battle map. `tokens` is reserved in the same way `c
 
 Unlike the other `PUT` endpoints this one does not check the body's `id` against the path; the
 body wins.
+
+`controlledBy` (see [The map](#the-map)) is play state, kept on this device: a token read here
+carries it, but it is never exported, and `PUT` and `PATCH` leave it as it is.
 
 For moving a token during play, prefer the `tokenMoved` WebSocket event — it animates on every
 connected display and respects the host's remote-interaction setting, where a `PATCH` does not.
@@ -393,7 +570,8 @@ answers with `responseId`.
 | `unsupportedApi` | The `api` of a `subscribeEntity` is newer than this app speaks |
 | `noSuchEntity` | No entity has that id |
 | `notSubscribed` | An `updateEntity` for an entity the client doesn't follow |
-| `notAllowed` | Reserved for permissions: nothing is refused with it yet |
+| `unauthenticated` | The client hasn't signed in and may not do this, or the access token it sent isn't valid; see [Signing in](#signing-in) |
+| `notAllowed` | The client is signed in, but may not do this |
 | `noSchema` | The entity type has no [model schema](/system-development/schemas/), or it failed to load |
 | `refused` | A batch of ops was refused; `errors` says why, see [Entity subscriptions](#entity-subscriptions) |
 | `failed` | The app could not complete the request |
@@ -414,6 +592,63 @@ through port forwarding. The app sends no WebSocket pings. A client that needs t
 connection sooner sends a request and closes the socket when no answer comes.
 
 On connect, the app sends an `app` event carrying its `version` and `build`.
+
+### Signing in
+
+Browsers can't set headers on a WebSocket, so a client signs its connection in with an event, the
+first thing it sends, with the access token from [`POST /api/session`](#post-apisession) or an
+API key:
+
+```json
+→ { "name": "authenticate", "requestId": "a1", "data": { "accessToken": "ept_4mQ…" } }
+← { "name": "authenticated", "responseId": "a1", "data": { "role": "player", "permissions": ["read", "write"], "name": "Shelly", "player": { "id": "9B81…", "name": "Shelly", "color": "#E0FF00" }, "characters": [{ "id": "6F0A…", "name": "Aria", "kind": "Character" }] } }
+```
+
+`authenticated` describes the session as [`GET /api/session`](#get-apisession) does, a player's
+`characters` included. When those change — the GM assigns or unassigns a party member, or plays
+another campaign — the app sends each signed-in player's connection `sessionUpdated`, unasked, with
+the same payload, which replaces what the client holds. A token that isn't valid is answered `requestFailed` with `unauthenticated`, and the
+connection stays as it was; `authenticate` without `accessToken` signs it back out to a guest. A
+connection that never signs in is a guest's, at the GM's guest level, which applies at once when the
+GM changes it.
+
+A signed-in connection is named by its account: its messages and rolls carry the player's name and
+colour, whatever it sends in `clientUpdated` or a message.
+
+When the credential behind a connection is gone — the player got a new code, their sign-in was
+turned off, they were deleted, the key was revoked — the app closes the connection with code
+`4401`. The client reconnects as a guest and must sign in again; the web client asks for the code.
+
+A request the connection may not make is refused with `unauthenticated` for a guest and
+`notAllowed` once signed in. Notifications, which carry no `requestId`, are dropped without an
+answer.
+
+#### The map
+
+Map events — `tokenMoved`, `updateToken`, `updateDoor`, `pointerUpdated`, measurements and area
+effects — need a client that may play: a player, the GM, or a guest with full access. A watching
+guest's are dropped, and the app tells such a connection the map isn't interactive: its
+`interactionUpdated` and `screenUpdated` events, and `screen.interaction` in
+[`GET /api`](#get-api), say `none`, whatever the setting is, so older web clients stop offering
+drags too.
+
+The remote interaction setting then applies to everyone who may play: `none` drops their map
+events, `all` lets them move any token, and `token` lets a player move only the tokens they
+control. A guest with full access may move any token; the web client offers it the friendly ones.
+
+Which tokens a player controls is said by each token's `controlledBy`, set by the GM in the app's
+token editor:
+
+| `controlledBy` | Who moves the token with `token` |
+| --- | --- |
+| absent | Whoever plays its character: its `entityId` is one of their `characters` |
+| `"all"` | Every signed-in player |
+| a player id | That player only, even when the token is another player's character |
+
+Both fields are on every token the server sends — in [`GET /api`](#get-api), token broadcasts and
+[`/api/tokens`](#tokens) — so
+a client can offer exactly the drags the app accepts: a player id in `controlledBy` is compared
+with `player.id` of the session. Neither can be changed by a client.
 
 ### Compatibility
 
@@ -468,12 +703,13 @@ app's web views ([below](#in-the-apps-web-views)); the others are for connected 
 
 | Event | Payload | Where | Effect |
 | --- | --- | --- | --- |
-| `clientUpdated` | `Client` | socket | Registers the client's name, color, device and screen size. Send this first — a client identifying itself with a non-`normal` `runMode` becomes a player display. The name is what the log shows for the client's messages and rolls |
+| `authenticate` | `{ accessToken? }` | socket | Signs the connection in, or out without a token; answered with `authenticated`. Send it first; see [Signing in](#signing-in) |
+| `clientUpdated` | `Client` | socket | Registers the client's name, color, device and screen size. Send it after signing in — a client identifying itself with a non-`normal` `runMode` becomes a player display. The name is what the log shows for a guest's messages and rolls; a signed-in client keeps its account's |
 | `mapViewportUpdated` | `Frame` | socket | Reports where this client is looking, so the app can show its viewport |
-| `tokenMoved` | `Movement` | socket | Drags a token. Refused when remote interaction is off |
-| `updateDoor` | `Door` | socket | Opens or closes a door, recomputing line of sight. Refused when remote interaction is off |
-| `pointerUpdated` | `Pointer` | socket | Moves this client's shared pointer. Refused when remote interaction is off |
-| `updateToken` | partial object | socket | Merges changes into a token by `id` |
+| `tokenMoved` | `Movement` | socket | Drags a token; see [The map](#the-map) |
+| `updateDoor` | `Door` | socket | Opens or closes a door, recomputing line of sight; see [The map](#the-map) |
+| `pointerUpdated` | `Pointer` | socket | Moves this client's shared pointer; see [The map](#the-map) |
+| `updateToken` | partial object | socket | Merges changes into a token by `id`; see [The map](#the-map) |
 | `subscribeEntity` | `{ id, api, labels? }` | both | Follows an entity; see [Entity subscriptions](#entity-subscriptions) |
 | `unsubscribeEntity` | `{ id }` | both | Stops following an entity |
 | `updateEntity` | `{ id, ops }` | both | Applies a batch of ops to a subscribed entity; see [Entity subscriptions](#entity-subscriptions) |
@@ -489,10 +725,13 @@ app's web views ([below](#in-the-apps-web-views)); the others are for connected 
 | `setAttribute` | `Attribute` | socket | **Deprecated.** Writes `data` without the model schema; use `updateEntity` |
 | `trackedObjectCreated` / `trackedObjectUpdated` / `trackedObjectDeleted` / `trackedObjectsUpdated` | `TrackedObject` | socket | Reports physical objects tracked on a table-top display |
 
-:::note[Remote interaction gates the map]
-`tokenMoved`, `updateDoor` and `pointerUpdated` are dropped when the host has remote interaction
-turned off. Nothing else is gated: entities, tokens and combatants can always be changed, over the
-WebSocket as over [REST](#entities). Permissions and authentication are planned for both.
+:::note[What each event needs]
+Map events need a client that may play, and remote interaction; see [The map](#the-map).
+`rollDice` and `createMessage` need one that may play too. Entity events and `updateCombatant`
+check the entity: reading it for `subscribeEntity`, `queryEntities` and `pickEntity` (entries
+the client may not see are left out), changing it for `updateEntity` and `updateCombatant` — a
+player only their own characters. `updateResource` needs `write` on everything. Tracked objects
+need a client that may play.
 :::
 
 :::caution[Deprecated]
@@ -589,6 +828,7 @@ form or the combat bar in the app. Character sheets work this way, in the app an
 | `id` | The entity |
 | `model` | The entity as stored: nothing computed, nothing left out. A link to another object is its id, `combatantId`. The [model schema](/system-development/schemas/) decides what can be written, never what is sent |
 | `derived` | What the app and the system's transforms add to or change in the model (the view): the transforms' values, and `reference`, `location`, `source`, `sourceFormatted`, `locationFormatted` and `footer`. Objects are compared key by key; a changed value or list is sent whole; a key the view removes is `null`. Lay it over `model` to get the view |
+| `writable` | Only in the answer to `subscribeEntity`: whether this client may change the entity — `false` for a watching guest, or a player's look at someone else's character. A hint for drawing the sheet read-only; every write is still checked |
 | `client`, `system`, `env`, `schema` | Only in the answer to `subscribeEntity`: where the client runs, `app` or `browser`; the loaded system as `{ id, version, labels }`, with its labels (below); the view environment; and the address of the entity type's runtime schema (`/systems/{system}/cache/schemas/{label}.json?v=…`), which a client can check writes with before sending them — when the type has a schema |
 
 The labels are `{ language, strings, enums }`: the system's strings in its language by key, with
@@ -599,6 +839,8 @@ with `labels: false`, and the first state leaves them out.
 `api` is the protocol version the client speaks, `1` when it is left out. A version newer than the
 app's is refused with `unsupportedApi`, and one that isn't a number with `invalidRequest`. The
 answer doesn't repeat it: a subscription runs at the version it asked for, or is refused.
+
+A client may subscribe only to an entity it may see; any other is answered `noSuchEntity`, as if it didn't exist.
 
 State arrives in order, so the last `entityUpdated` received is the current one. When the entity
 is deleted, subscribers get `entityDeleted { id }` and the subscription ends; it also ends when
@@ -666,7 +908,8 @@ The other subscribers get the same state without a `responseId`. A refused batch
 `invalidValue`, `outOfRange`, `invalidKey`, `invalidSelector`, `duplicateId`, `invalidOp`,
 `missingItem`, `notAList`, `invalidIndex`, `testFailed`, `notAReference` and `missingSource`. `requestFailed` without `errors`
 answers a request that could not be handled at all, and its `code` says why: `noSuchEntity`,
-`notSubscribed`, `noSchema`, `notAllowed`, or `invalidRequest` for an update without `ops`. An
+`notSubscribed`, `noSchema`, `notAllowed` or `unauthenticated` for a client that may not change
+the entity, or `invalidRequest` for an update without `ops`. An
 update without a `requestId` is ignored and not applied, since nothing could answer it.
 
 Entries to embed are found with [`queryEntities`](#listing-entries), or picked by the user with
@@ -685,7 +928,8 @@ Entity subscriptions are part of the sheet protocol, version `1`, which is a pre
 ### Listing entries
 
 A client lists library entries to build its own picker — a dialog, a dropdown, a list of spells
-to learn — with `queryEntities`, and gets one page of them with the number of matches in all:
+to learn — with `queryEntities`, and gets one page of them with the number of matches in all. Only
+entries the client may see are listed and counted, here, in `pickEntity` and over REST:
 
 ```json
 → { "name": "queryEntities", "requestId": "r9", "data": {
@@ -892,11 +1136,13 @@ A client sending a drag should expect `block` and be ready to snap back.
 
 ## Known gaps
 
-- No authentication, and no per-client permissions: every client can read and change every
-  entity. Both are planned, for the REST API and the WebSocket alike.
+- No TLS: codes, access tokens and API keys cross the network in plain text.
+- Content outside `/api` other than entity pages — module and campaign files, pages, tables,
+  sheets' files — isn't checked: anyone who can reach the port can fetch it.
 - No `DELETE` over HTTP — content can be created and changed, but not removed.
 - Nothing creates or deletes an entity or a combatant. `createEntity`, `createCombatant`,
   `deleteEntity` and `deleteCombatant` are accepted and parsed by the WebSocket, but no handler
   acts on them yet.
-- CORS advertises only `GET, OPTIONS`, so cross-origin writes from a browser fail preflight.
+- CORS advertises only `GET, OPTIONS` outside `/api/session`, so cross-origin writes from a
+  browser fail preflight.
 - `getAttribute` and `setAttribute` are deprecated and will be removed.

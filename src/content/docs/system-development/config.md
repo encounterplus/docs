@@ -60,11 +60,32 @@ what allows a system to ship a sensible default and still let a user change it f
 | `view.sheet` | Which `sheets/<id>/` folder the type's [sheet](/system-development/sheets/) is. With the `sheet` renderer the type opens as it, `default` when this is left out; with `html` the template links to it through `env.sheetURL`. |
 | `view.updateMode` | `load`, `reload`, `event`, `none`. |
 | `load` | What loading the type produces — `creature`, `statusEffect`, `areaEffect`. See below. |
+| `visibility` | Whether players and guests on the web client see entries of this type: `players` (the default) or `gm`. See below. |
 
 `collection.detail` and `combatant.detail` are the one-line summaries under a name. They are
 ordinary [templates](/system-development/templates/) over the entity's context, which means they
 can read anything a [transform](/system-development/views/#computed-attributes) computed — the AC,
 passive Perception and CR in the example above are all derived values.
+
+#### Visibility
+
+Everything in the library is visible to players on the [web client](/guides/remote-play/) unless
+it is hidden: in their pickers and lists, and to their sheets. The GM hides single entries from the
+library ([Hiding entries from players](/guides/library/#hiding-entries-from-players)). A system can
+hide a whole type by default — monsters a party shouldn't browse, GM-only rules:
+
+```json
+"entities": {
+  "Monster": { "visibility": "gm" }
+}
+```
+
+`Default` hides every type, so only the ones that say `"players"` are shown. The GM can still show
+a single entry of a hidden type, and a player always sees their own characters. There is no user
+setting per type: the type's default is the system's call, single entries are the GM's.
+
+A module can ship entries hidden or shown regardless of their type, with `visibility` in an
+entity's `attributes`, which is what hiding one in the app writes.
 
 #### Tracked bars
 

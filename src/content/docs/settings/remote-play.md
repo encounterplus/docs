@@ -74,6 +74,23 @@ remote play to work. It is versioned separately from the app and downloaded on d
 the one part of remote play that needs an internet connection — install or update it before a
 session, not during one.
 
+## Players & Sign-in
+
+Who may connect, and what they may do. The row shows what guests may do: *No Access*, *View Only*
+or *Full Access*. Changes apply at once, without a server restart, and work whether the server is
+running or not. For how it fits together, see
+[Players and sign-in](/guides/remote-play/#players-and-sign-in).
+
+| Section | What it holds |
+| --- | --- |
+| **Guests** | What a web client may do without signing in: **No Access**, **View Only** (the default) or **Full Access** |
+| **Players** | A row per player with their code; **Add Player** makes one. Tap a player to change their name or colour, copy their code, get a **New Code**, **Turn Off Sign-in**, or delete them |
+| **Game Master** | A code that signs a device in with full control; off until you **Turn On GM Code** |
+| **API Keys** | Keys for tools and integrations, each read-only or read & write, for the API or for MCP; shown once when created, and revoked here |
+
+A new code, turning sign-in off, deleting a player and revoking a key all sign the affected devices
+out at once.
+
 ## Interactions
 
 What connected players are allowed to move.
@@ -81,7 +98,11 @@ What connected players are allowed to move.
 | Option | Effect |
 | --- | --- |
 | **All** | No restrictions, be careful! |
-| **Token** | Players can move tokens associated in the web client settings. |
+| **Token** | Players move their characters' tokens, and tokens given to them. |
 | **None** | No interactions. |
 
-*Token* is the usual choice: each player moves the token they are assigned and nothing else.
+*Token* is the usual choice: each signed-in player moves the tokens of the characters you gave them
+in the [campaign settings](/guides/campaigns-and-modules/#party), and tokens you
+[give them](/guides/remote-play/#giving-tokens-to-players), and nothing else. Guests who haven't
+signed in only watch, unless **Guests** is set to **Full Access** — then they may move any friendly
+token.
