@@ -408,8 +408,8 @@ for (const entry of entries) {
 }
 ```
 
-Each entry is `{ id, name, kind, type?, reference, source?, detail?, image?, icon?, tags?, data?,
-view? }`, the same as `EP.pick` gives, so `embed` takes it as it is. `image` is an address the page
+Each entry is `{ id, name, kind, type?, reference, source?, detail?, image?, icon?, tags?,
+visibility?, data?, view? }`, the same as `EP.pick` gives, so `embed` takes it as it is. `image` is an address the page
 can use as it is, in the app and in a browser; `data` holds the `keys` you asked for, at their
 paths. `ids` lists only the entries you name, for showing what the sheet already holds.
 

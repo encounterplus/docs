@@ -45,7 +45,8 @@ what a client read can be sent back changed:
 ```
 
 The server owns `id`, `kind`, `system`, `moduleId`, `campaignId`, `created`, `modified`,
-`appVersion`, `systemVersion` and `meta`: they are sent, and ignored when written. `kind` comes
+`appVersion`, `systemVersion` and `meta`: they are sent, and ignored when written. `visibility` is
+the entry's own [visibility](#visibility). `kind` comes
 from the collection, and an entry stays in the container it was created in. A combatant has
 [its own address](/reference/server-api/game/#combatants) and is never part of the body.
 
@@ -68,7 +69,8 @@ The parameters are those of [`queryEntities`](/reference/server-api/websocket/#l
 `limit`, `where` as a JSON object, and `keys` and `ids` comma separated — `keys=list` for the
 system's list keys, alone or with paths (`keys=list,data.weight,view.data.evasion`). A parameter
 that can't be read is a `400` saying why. Entries carry only the `data.` and `view.` paths `keys`
-asks for; fetch [one entity](#get-apicollectionid) for its whole body.
+asks for; fetch [one entity](#get-apicollectionid) for its whole body. An entry carries the
+entity's own [`visibility`](#visibility) when it has one.
 
 ```bash
 curl -G 'http://192.168.1.42:8080/api/items' \
@@ -154,7 +156,8 @@ use them, and a [sheet](/system-development/sheets/) writes through
 narrow the list, `offset` and `limit` page it, and the entity-only `where`, `sort` and `keys` are
 `400`. `GET /api/modules/{id}` and `GET /api/campaigns/{id}` read one: the
 [Module](/reference/schema/module/) and [Campaign](/reference/schema/campaign/) models. Their
-content is under the [nested paths](#entities).
+content is under the [nested paths](#entities). A module or campaign hidden from players is
+missing for them, and hides what it holds — see [Visibility](#visibility).
 
 Both can be written, `{collection}` being `modules` or `campaigns`:
 
@@ -207,7 +210,9 @@ it: every kind of item under its collection's name, each list by `rank`, then na
 
 An item sits under the item its `parentId` names, of any kind (pages hold subpages); `""` is the
 top. Its address is `/api/{collection}/{id}`, for the collections served so far. Read only, with an
-`ETag`.
+`ETag`. An entry carries the item's own `visibility` when it has one, and the tree leaves out what
+the client may not see: an item shown inside a hidden one keeps its `parentId`, naming an item
+the tree doesn't hold.
 
 ## Pages, groups, encounters and references
 
@@ -245,7 +250,7 @@ carry them, with `moduleId` and `campaignId` added:
 - The slug is unique per kind and container (`intro-2`), and a body without one keeps the address.
 - An item that still holds others can't be deleted (`409`): move or delete them first.
 
-`GET /api/{collection}` answers summaries, `{ id, name, slug, parentId, rank, moduleId?, campaignId? }`,
+`GET /api/{collection}` answers summaries, `{ id, name, slug, parentId, rank, visibility?, moduleId?, campaignId? }`,
 by `rank`. `parentId` narrows the list to one level of the tree (`parentId=` the top), beside
 `search`, `ids`, `offset` and `limit`; `where`, `sort` and `keys` are `400`. Without a module or
 campaign the list covers all of the loaded system's, and its library.
@@ -289,8 +294,37 @@ container's tree, so they have no `parentId` or `rank`.
 - `rollMode` is `normal`, `noRepeat` or `eachRow`; anything else is `400`.
 - `rolls` is the no-repeat history, which `[]` clears.
 
-Lists answer `{ id, name, slug, descr?, moduleId?, campaignId? }` by name, narrowed by `search` and
+Lists answer `{ id, name, slug, descr?, visibility?, moduleId?, campaignId? }` by name, narrowed by `search` and
 `ids`.
+
+## Visibility
+
+Every entity, page, group, map, encounter, reference, asset, table, module and campaign has a
+`visibility` in its body: `"gm"` hides it from players and guests, `"players"` shows it, and none
+— left out, or `null` — follows what it sits in:
+
+| Item | Without its own |
+| --- | --- |
+| Entity | Hidden if its type ([`visibility`](/system-development/config/#visibility)) or its module or campaign hides it |
+| Page, group, map, encounter, reference, asset | The item its `parentId` names, then its module or campaign |
+| Table | Its module or campaign |
+| Module, campaign | Shown |
+
+Every list entry carries the item's own `visibility` when it has one — entities, content, tables,
+modules and campaigns alike. It is the item's own setting only: an item that follows a hidden
+group or module has none in its entry, though players can't see it.
+
+A client whose access is scoped — a player, a guest who watches — gets only what it may see: a
+hidden item is a `404`, the same as one that doesn't exist, and so are its
+[files](/reference/server-api/files/) and, for a map, its [objects](/reference/server-api/maps/#map-objects);
+lists and [contents](#contents) leave it out, and `total` counts what is left. A hidden module's or
+campaign's own address is a `404`, but its nested paths still list what in it says `"players"`.
+A player always sees their own characters. The GM, full guests and API keys see everything.
+
+Anyone who may write sets it: `PATCH` with `{ "visibility": "gm" }` hides an item, `null` makes it
+follow again. A `PUT` replaces it like any field, so a body without it follows. A value other than
+`gm`, `players` or `null` is `400`. The play the GM runs — the map being played, what the screen
+shows — isn't affected.
 
 ## Import
 

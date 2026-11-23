@@ -18,6 +18,22 @@ The server also serves files, which is how the web client and its media reach th
 | `/others/` | Temporary images generated during play |
 | `/sheets/{sheet}/` | A sheet of the loaded system; see [`GET /sheets/{sheet}/`](#get-sheetssheet) |
 
+## Who can fetch it
+
+Files are served like any web server's: no sign-in, whatever the guest setting — even `none`,
+which applies to the API, the WebSocket and MCP. Anyone who can reach the port and knows a path can
+download the file.
+
+What the server renders is checked: [pages](#pages), tables and entities at
+[`GET /{reference}`](#get-reference) answer `404` to a client that may not see them — hidden from
+players, by themselves or by what they sit in ([visibility](/reference/server-api/content/#visibility)),
+or any of it for a guest at `none` — as they do for one that doesn't exist, and so do the
+reference addresses that redirect to a page. A browser's page loads are signed in by the
+[sign-in cookie](/reference/server-api/authentication/#page-loads).
+
+Treat a file's path as public once it's known: a hidden page's images, and a hidden entity's,
+are still at their files' addresses.
+
 ## Pages
 
 A page renders at an address inside its container's folder,

@@ -130,11 +130,15 @@ together. **Select All** takes the lot.
 Players and guests on the [web client](/guides/remote-play/) see your whole library in pickers and
 lists, unless you hide entries from them. Long-press an entry (right-click on a Mac) and choose
 **Hide from Players**; a crossed-out eye after its name marks it. **Show to Players** undoes it.
-To hide several at once, tap **Select**, pick them, and use the **Players** button.
+To hide several at once, tap **Select**, pick them, and use the **Players** button. Tables,
+modules and campaigns hide the same way.
 
 Hidden entries are left out of every list and picker a player's browser shows, and their pages and
-sheets don't open for players. A player always sees their own characters. A game system can also hide a whole type, such as monsters, by default; **Show to
-Players** reveals single entries of it.
+sheets don't open for players. A player always sees their own characters.
+
+An entry also follows what is around it. A game system can hide a whole type, such as monsters, by
+default, and [hiding a module or campaign](/guides/campaigns-and-modules/#hiding-content-from-players)
+hides every entry in it. **Show to Players** on a single entry reveals it either way.
 
 ### Campaigns and modules
 

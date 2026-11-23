@@ -216,11 +216,12 @@ in on one signs in the other.
 - **The connection isn't encrypted.** Codes keep out people who stumble on the address, but anyone
   who can watch your network could read them. Over the internet, treat what players can see as
   public.
-- **What players see.** Players and guests see everything in your library except entries you
-  [hide from players](/guides/library/#hiding-entries-from-players) and types the game system hides,
-  plus their own characters. A hidden entry stays out of their lists and pickers, and its page and
-  sheet don't open for them. With a web client you host yourself rather than the one the app
-  serves, hidden entries' pages don't open on a GM's browser either.
+- **What players see.** Players and guests see everything in your library, campaigns and modules
+  except what you hide from them — [entries](/guides/library/#hiding-entries-from-players),
+  [pages, groups, maps and whole modules](/guides/campaigns-and-modules/#hiding-content-from-players)
+  — and types the game system hides, plus their own characters. Hidden things stay out of their
+  lists and pickers, and their pages and sheets don't open for them. With a web client you host
+  yourself rather than the one the app serves, hidden pages don't open on a GM's browser either.
 
 ## Playing over the internet
 
@@ -263,11 +264,11 @@ The server speaks plain HTTP, so a browser that upgrades the address to `https` 
 connect. Have the player type the `http://` address in full, and if the browser still rewrites it,
 try a private/incognito window or clear the site data for that address.
 
-### A hidden entry's page says Not Found on a GM device
+### A hidden page says Not Found on a GM device
 
 The browser lost its sign-in for pages, which happens when cookies are cleared. Open
 **Settings** in the web client, **Sign Out**, and sign in again with the GM code. With a web
-client you host yourself, hidden entries' pages never open in a browser; use the app.
+client you host yourself, hidden pages and entries never open in a browser; use the app.
 
 ### The web client keeps asking for the code
 

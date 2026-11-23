@@ -136,6 +136,33 @@ can also be listed in the chapter where it ambushes the party.
 
 References are soft links. If the target is deleted, the reference is left pointing at nothing.
 
+## Hiding content from players
+
+Players and guests on the [web client](/guides/remote-play/) can open everything in your campaigns
+and modules unless you hide it — an adventure's pages, its maps, the encounters you prepared.
+Long-press an item in the tree (right-click on a Mac) and choose **Hide from Players**; to hide
+several, tap **Select**, pick them, and use the **Players** button. **Show to Players** undoes it.
+
+Hiding works down the tree:
+
+- A hidden **group** hides everything inside it, however deep. Hide a "DM Notes" group once rather
+  than each page in it.
+- A hidden **module or campaign** hides all it holds — content, tables and creatures. Hide one from
+  the Modules or Campaigns list, the same way.
+- **Show to Players** on a single item reveals it even inside something hidden, such as a handout
+  in the DM Notes group.
+
+A crossed-out eye after a name marks what is hidden: solid where you hid the item itself, faint
+where it follows a group above it, or its module or campaign.
+
+Hidden content is left out of what a player's browser lists, and its pages don't open for them.
+Players still see their own characters, and whatever you show them during play — the map on the
+screen, a handout you display — whatever its setting. Hiding is about browsing, not secrecy: the
+images and files a page uses stay reachable to anyone who knows their address.
+
+A module can arrive with content already hidden: an adventure's author can hide the whole module,
+so its secrets stay with you until you choose to show them.
+
 ## How this relates to the library
 
 The library holds all your content. Campaigns and modules organise it.

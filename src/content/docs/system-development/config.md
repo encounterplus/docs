@@ -84,8 +84,10 @@ hide a whole type by default — monsters a party shouldn't browse, GM-only rule
 a single entry of a hidden type, and a player always sees their own characters. There is no user
 setting per type: the type's default is the system's call, single entries are the GM's.
 
-A module can ship entries hidden or shown regardless of their type, with `visibility` in an
-entity's `attributes`, which is what hiding one in the app writes.
+An entry without a setting of its own also follows its module or campaign: in a hidden one it is
+hidden, whatever its type says. A module can ship entries hidden or shown regardless of both, with
+`visibility` on the entity, which is what hiding one in the app writes — see
+[Hiding content from players](/reference/file-types/#hiding-content-from-players).
 
 #### Tracked bars
 

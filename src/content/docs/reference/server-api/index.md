@@ -182,11 +182,21 @@ time. [More](/reference/mcp/)
 ## Known gaps
 
 - No TLS: codes, access tokens and API keys cross the network in plain text.
-- Content outside `/api` other than entity pages — module and campaign files, pages, tables,
-  sheets' files — isn't checked: anyone who can reach the port can fetch it.
+- Files outside `/api` are served like any web server's, without signing in and whatever the
+  guest setting: anyone who can reach the port and knows a path can download the file — module,
+  campaign and system files, `/others/`, sheets' files — including those of hidden content. The
+  rendered pages, tables and entities are checked. See
+  [Static content](/reference/server-api/static-content/#who-can-fetch-it).
+- An item is either hidden from players or not; you can't hide just part of it. If players may
+  see a monster, they can read everything about it over the API — including the GM's `notes`.
+  See [Visibility](/reference/server-api/content/#visibility).
+- No list can be filtered by `visibility`: `where` doesn't match on it. Every entry shows the
+  item's own setting, so a client can filter what it gets.
+- A page's images can't be uploaded: pages have no `files/` field, so a page uses the files its
+  container already has.
 - Over the WebSocket nothing creates or deletes an entity or a combatant: `createEntity`,
   `createCombatant`, `deleteEntity` and `deleteCombatant` are accepted and parsed, but no handler
   acts on them yet. REST does both.
-- CORS advertises only `GET, OPTIONS` outside `/api/session`, so cross-origin writes from a
-  browser fail preflight.
+- CORS advertises only `GET, OPTIONS` outside `/api/session`, so a page from another origin can
+  read the API but not write to it: `POST`, `PUT`, `PATCH` and `DELETE` fail preflight.
 - `getAttribute` and `setAttribute` are deprecated and will be removed.

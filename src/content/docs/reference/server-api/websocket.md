@@ -420,12 +420,15 @@ entries the client may see are listed and counted, here, in `pickEntity` and ove
 | `ids` | Only these entries — for showing what a sheet already holds |
 | `offset`, `limit` | The page: from `offset` (0), up to `limit` entries (50 when left out, at most 200) |
 
-An entry is `{ id, name, kind, type?, reference, source?, detail?, image?, icon?, tags?, data?, view? }`.
+An entry is `{ id, name, kind, type?, reference, source?, detail?, image?, icon?, tags?, visibility?, data?, view? }`.
 `reference` is as a copy of the entry holds it — what `embed` takes as `ref`. `detail` is the line
 under the name in the app's library list, the system's `collection.detail` for the kind in
 `config.json`, so a picker can show the same. `image` is an address the page reaches the file at,
 in the app and in a browser alike; `icon` is a game icon (`gi-…`) as it is, or such an address.
-`pickEntity` answers with the same entries.
+`visibility` is the entry's own setting, `gm` or `players`, left out when it follows its type and
+its module or campaign — see [Visibility](/reference/server-api/content/#visibility). A client that
+sees only what players may see never gets a hidden entry. `pickEntity` answers with the same
+entries.
 
 ### Where operators
 

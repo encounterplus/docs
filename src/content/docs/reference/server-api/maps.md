@@ -68,7 +68,9 @@ a light.
 | `DELETE /api/{collection}/{id}` | Deletes it, its own artwork with it: `204` |
 
 The collections are `tokens`, `tiles`, `lights`, `markers`, `measurements` and `area-effects`.
-There is no list of every map's objects: `GET /api/tokens` is a `404`.
+There is no list of every map's objects: `GET /api/tokens` is a `404`. An object follows its map's
+[visibility](/reference/server-api/content/#visibility): on a map the client may not see, it is a
+`404` too.
 
 The body is the object as the map's body carries it inline, and the same rules apply:
 

@@ -27,10 +27,13 @@ entities they apply to:
 | **Players** | Their characters, and what players may see | Their characters; the map, as remote interaction allows |
 | **GM, full guests, API keys** | Everything | Everything (keys with `write` only) |
 
-What players may see is every entity the GM hasn't hidden from them: see
-[Hiding entries from players](/guides/library/#hiding-entries-from-players), and a system can hide
-a whole type with [`visibility`](/system-development/config/#per-entity-configuration). A player's
-characters are the party members the GM gave them in the [campaign
+What players may see is everything the GM hasn't hidden from them — entities, pages, groups,
+maps, encounters, references, assets, tables, modules and campaigns, each by its own
+[`visibility`](/reference/server-api/content/#visibility) or what it sits in: see
+[Hiding entries from players](/guides/library/#hiding-entries-from-players) and
+[Hiding content from players](/guides/campaigns-and-modules/#hiding-content-from-players), and a
+system can hide a whole type with [`visibility`](/system-development/config/#per-entity-configuration).
+A player's characters are the party members the GM gave them in the [campaign
 settings](/guides/campaigns-and-modules/#party) of the campaign being played.
 
 ## Credentials
@@ -66,7 +69,7 @@ credential.
 | --- | --- |
 | `id` | Stays the same across launches and address changes: keep sign-ins by it, not by address |
 | `version` | The app's version |
-| `auth.guest` | `none` (every client must sign in), `view` (watch without signing in) or `full` (everything without signing in, as before sign-in existed) |
+| `auth.guest` | `none` (every client must sign in to use the API, the WebSocket and MCP; [content](/reference/server-api/static-content/#who-can-fetch-it) stays open), `view` (watch without signing in) or `full` (everything without signing in, as before sign-in existed) |
 
 An app older than sign-in answers this path with something else — a `404`, or not JSON — so a
 client that finds no `auth` treats the app as one without sign-in.
@@ -157,7 +160,8 @@ A cookie whose token is gone counts as a guest's, and the answer removes it. It 
 since the server is plain HTTP.
 
 An entity's page at its reference address, `/monster/goblin`, is a `404` to a client that may not
-see the entity, the same as for an entity that doesn't exist. With the cookie, a player opens their
+see the entity, the same as for an entity that doesn't exist, and so are a page and a table the
+client may not see, at every address they render or redirect from. With the cookie, a player opens their
 own characters and what players may see, and a GM device everything, also from a sheet that
 navigates its frame there.
 
@@ -170,6 +174,8 @@ guest's — browsers send a `SameSite=Lax` cookie only between pages of the same
 exception, `SameSite=None`, needs HTTPS. Entities hidden from players are a `404` there, even on a
 GM device.
 
-The rest of the content outside `/api` — the web client, module and campaign files, pages, sheets'
-files and the landing page at `/` — is served to anyone who can reach the port. A sheet only shows
-an entity through the protocol, which checks access.
+The files outside `/api` — the web client, module, campaign and system files, sheets' files and
+the landing page at `/` — are served like any web server's, to anyone who can reach the port,
+whatever the guest setting: see
+[Static content](/reference/server-api/static-content/#who-can-fetch-it). A sheet only shows an
+entity through the protocol, which checks access.

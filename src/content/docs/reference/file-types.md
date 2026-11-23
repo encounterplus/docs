@@ -58,6 +58,31 @@ working afterwards. Entity images and tokens that carry a bare file name are res
 folder named after their collection — `goblin.webp` inside `monsters.json` is read as
 `monsters/goblin.webp`.
 
+### Hiding content from players
+
+Any item can carry `visibility`: `"gm"` hides it from players and guests on the
+[web client](/guides/remote-play/), `"players"` shows it. That covers entities, pages, groups,
+maps, encounters, references, assets and tables, and the module or campaign itself in
+`module.json` or `campaign.json`:
+
+```json
+{ "name": "The Sunless Citadel", "version": "1.0.0", "visibility": "gm" }
+```
+
+An item without one follows what is around it:
+
+| Item | Follows |
+| --- | --- |
+| Entity | Its type ([`visibility`](/system-development/config/#visibility) in the system's `config.json`) and its module or campaign: hidden if either hides it |
+| Page, group, map, encounter, reference, asset | The item it sits in (`parentId`), then its module or campaign |
+| Table | Its module or campaign |
+| Module, campaign | Nothing: shown unless it says `"gm"` |
+
+So an adventure hides all of itself with one `"visibility": "gm"` in `module.json`, and shows its
+handouts with `"visibility": "players"` on each. A value this version of the app doesn't know is
+read as `"gm"`, so content made for a newer version hides rather than shows. The GM changes any of
+it in the app: see [Hiding content from players](/guides/campaigns-and-modules/#hiding-content-from-players).
+
 ### Loose collections
 
 An archive with no `system.json`, `campaign.json` or `module.json` at its root is treated as a

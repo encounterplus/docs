@@ -114,6 +114,11 @@ alone. One object is better changed in its own collection — `update` in `token
 added with `create` and the map's `mapId`. See [Maps](/reference/server-api/maps/#maps) and
 [Map objects](/reference/server-api/maps/#map-objects).
 
+Every item's body carries `visibility`, which an agent sets to hide something from players —
+`"gm"` — or show it — `"players"` — with `update`; `null` makes it follow what it sits in, so
+hiding a group or a module hides all it holds. API keys see everything, hidden or not. See
+[Visibility](/reference/server-api/content/#visibility).
+
 An entity's `data` is checked against its type's [model schema](/system-development/schemas/)
 when the system declares one, and a combatant's `data` holds its ranges only — see
 [Combatants](/reference/server-api/game/#combatants). A refusal comes back as a tool error saying why,

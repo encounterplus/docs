@@ -66,4 +66,6 @@ curl -X PUT "http://192.168.1.20:8080/api/assets/A1/files/resource?path=doors/oa
   `animatedImage`.
 - The file the field held before is deleted when nothing else uses it.
 - `PUT` and `DELETE` answer the item with its new `ETag`, and honour `If-Match`. An item without
-  the field is `404`, as is a `GET` of an empty field.
+  the field is `404`, as is a `GET` of an empty field, and a `GET` of an item the client may not
+  [see](/reference/server-api/content/#visibility). The file itself stays at its own address,
+  which [isn't checked](/reference/server-api/static-content/#who-can-fetch-it).
