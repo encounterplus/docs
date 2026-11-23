@@ -139,6 +139,19 @@ change their characters through the WebSocket, where every write is checked agai
 A refused guest gets `401` with `WWW-Authenticate: Bearer`, since signing in may help; a refused
 client that is signed in gets `403`.
 
+### Writes from other sites
+
+Any page may call the API from a browser ([CORS](/reference/server-api/#cors)), but browsers never
+send an `Authorization` header by themselves: a page from another site writes only with an access
+token or API key someone gave it. Guests need none, so with guest access set to **Full** any site a
+player has open could otherwise change the app on their network. A write without a credential is
+therefore accepted only when its `Origin` is one [the WebSocket accepts](/reference/server-api/websocket/#who-can-connect)
+— none (not a browser), the app's own address, the same machine or the local network — and is
+`401` with `WWW-Authenticate: Bearer` from anywhere else. Reads aren't affected, and a request with
+a valid credential writes from any origin.
+
+A tool hosted on a public site that writes to the API needs an [API key](#credentials) with `write`.
+
 ## Page loads
 
 A browser following a link sends no `Authorization` header, so [signing in](#post-apisession) also

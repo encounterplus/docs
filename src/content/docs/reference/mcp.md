@@ -105,7 +105,9 @@ objects, the `mapId` of their map, which they need. The arguments and the result
 Files — a module's or campaign's image and banner, a map's background, an asset's artwork, a token's, tile's or area effect's own artwork,
 an entity's image and token — aren't sent through the tools. A
 client that can run commands uploads them over REST with the same API key, as
-[Files](/reference/server-api/files/) describes; the instructions tell agents so.
+[Files](/reference/server-api/files/) describes — images for a page's content go into
+[its module's or campaign's folder](/reference/server-api/files/#a-containers-folder); the
+instructions tell agents so.
 
 A map's lists — tokens, tiles, lights and the rest — come inline in its body. A list sent in
 `update` replaces the stored one matched by `id`, deleting what it leaves out, so an agent should

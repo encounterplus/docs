@@ -78,7 +78,7 @@ with a status and a one-key body, `{ "message": "Not Found" }`.
 | `405 Method Not Allowed` | The path doesn't take this method; `Allow` lists the ones it does |
 | `409 Conflict` | The item is in a state that refuses this: a group or container that still holds items, a character already in combat, a taken file path, a turn that can't move |
 | `412 Precondition Failed` | The item changed since the version `If-Match` names; see [Writing safely](/reference/server-api/content/#writing-safely) |
-| `415 Unsupported Media Type` | An upload isn't a file the field takes; see [Files](/reference/server-api/files/) |
+| `415 Unsupported Media Type` | An upload isn't a file the field or folder takes; see [Files](/reference/server-api/files/) |
 | `422 Unprocessable Entity` | The body is well formed but refused: a model schema (`errors` says why), a path outside the container, an image too large, two list entries with one id |
 | `429 Too Many Requests` | Too many wrong codes; `Retry-After` says when to try again |
 | `201 Created` | An item was created; `Location` is its address |
@@ -88,11 +88,18 @@ with a status and a one-key body, `{ "message": "Not Found" }`.
 
 ### CORS
 
-`Access-Control-Allow-Origin` is `*`, and browsers may send the `Authorization` header and read
-`WWW-Authenticate` and `Retry-After`. Preflight responses advertise `GET, POST, DELETE, OPTIONS` for
-[`/api/session`](/reference/server-api/authentication/), so a page served from elsewhere can sign in and out, and
-`GET, OPTIONS` everywhere else, so a cross-origin `PUT` or `PATCH` from a browser is refused even
-though the endpoint exists. Same-origin callers and non-browser clients are unaffected.
+`Access-Control-Allow-Origin` is `*`. Browsers may send `Authorization`, `Content-Type`,
+`Content-Disposition`, `If-Match` and `If-None-Match`, and read `WWW-Authenticate`, `Retry-After`,
+`ETag` and `Location`. Preflight responses advertise every method the API uses under `/api` —
+`GET, POST, DELETE, OPTIONS` on [`/api/session`](/reference/server-api/authentication/) — and
+`GET, OPTIONS` outside it, so a page served from elsewhere can read and write the API like any
+other client.
+
+A page from another origin writes with the [access token or API key](/reference/server-api/authentication/#credentials)
+it was given. A write without one, from a guest, is accepted only from a page on the app's network,
+by the same rule as [the WebSocket](/reference/server-api/websocket/#who-can-connect); from
+anywhere else it is `401` — see [Writes from other sites](/reference/server-api/authentication/#writes-from-other-sites).
+Same-origin callers and non-browser clients are unaffected.
 
 ## Endpoints
 
@@ -131,11 +138,12 @@ Battle maps, and their tokens, tiles, lights, markers, measurements and area eff
 
 ### Files
 
-Uploading and serving the files items hold. [More](/reference/server-api/files/)
+Uploading and serving the files items hold, and the files in a module's or campaign's folder. [More](/reference/server-api/files/)
 
 | Endpoint | |
 | --- | --- |
 | `GET`, `PUT`, `DELETE /api/{collection}/{id}/files/{field}` | The file a field holds: read, upload, clear |
+| `GET`, `PUT /api/{modules\|campaigns}/{id}/files` | The files pages and entities link to: list, upload — [more](/reference/server-api/files/#a-containers-folder) |
 
 ### Game
 
@@ -192,11 +200,10 @@ time. [More](/reference/mcp/)
   See [Visibility](/reference/server-api/content/#visibility).
 - No list can be filtered by `visibility`: `where` doesn't match on it. Every entry shows the
   item's own setting, so a client can filter what it gets.
-- A page's images can't be uploaded: pages have no `files/` field, so a page uses the files its
-  container already has.
+- Files in a module's or campaign's folder can be uploaded and listed but not deleted: nothing
+  records which page or entity text links a file. Delete them in the Files app. See
+  [A container's folder](/reference/server-api/files/#a-containers-folder).
 - Over the WebSocket nothing creates or deletes an entity or a combatant: `createEntity`,
   `createCombatant`, `deleteEntity` and `deleteCombatant` are accepted and parsed, but no handler
   acts on them yet. REST does both.
-- CORS advertises only `GET, OPTIONS` outside `/api/session`, so a page from another origin can
-  read the API but not write to it: `POST`, `PUT`, `PATCH` and `DELETE` fail preflight.
 - `getAttribute` and `setAttribute` are deprecated and will be removed.

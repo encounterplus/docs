@@ -15,7 +15,7 @@ definitions, so it varies by system. In D&D 5e: `characters`, `monsters`, `npcs`
 An unknown collection is a `404` — fetch `/api/system` to discover what the loaded system offers.
 The app's own paths take some names (`pages`, `maps`, `groups`, `encounters`, `combatants`,
 `tokens`, `tiles`, `lights`, `markers`, `measurements`, `area-effects`, `messages`, `assets`, `references`, `modules`,
-`campaigns`, `clients`, `system`, `session`, `server`, `import`, `game`): a system collection with
+`campaigns`, `clients`, `system`, `session`, `server`, `import`, `game`, `contents`, `files`): a system collection with
 one of those labels can't be reached here, and loading the system logs a warning.
 
 | | |
@@ -185,6 +185,9 @@ curl -X POST http://192.168.1.20:8080/api/modules \
 - `image` and `banner` are paths in the folder; upload them to
   [`files/image` and `files/banner`](/reference/server-api/files/). A path outside the folder is `422`, unless it is
   the one already stored.
+- The images and videos its pages and entities link go into its folder through
+  [`/api/{modules|campaigns}/{id}/files`](/reference/server-api/files/#a-containers-folder), which
+  also lists what the folder holds.
 - `DELETE` removes only one that holds nothing — no pages, groups, maps, encounters, references,
   assets, tables or entities — and never the campaign being played. Otherwise it is `409`: delete
   its items first, or delete it in the app, which takes all of it and its files.
@@ -236,8 +239,9 @@ carry them, with `moduleId` and `campaignId` added:
 }
 ```
 
-- `content` is Markdown or HTML, as `format` says (no `format` is HTML). Images can't be uploaded
-  for a page yet; a page can use the files its container already has.
+- `content` is Markdown or HTML, as `format` says (no `format` is HTML). It links images by a
+  path relative to its container's folder (`images/cave.png`); upload them to
+  [the folder](/reference/server-api/files/#a-containers-folder) first.
 - An encounter's `combatants` is its roster, one list: `{ reference, label?, name?, role?, x?, y? }`,
   where `reference` is the creature's address (`/monster/goblin`) and `role` `hostile`, `friendly`
   or `neutral`. An entry that can't be read is `400`.
