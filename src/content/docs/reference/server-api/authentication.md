@@ -1,0 +1,175 @@
+---
+title: Authentication
+description: "Signing in to the Encounter+ server API: roles, codes, access tokens, API keys, and what each request needs."
+---
+
+Part of the [Server API](/reference/server-api/) — not a stable public interface yet; see the note there.
+
+Who a client is decides what it may do. There are four kinds:
+
+| Role | Who | Signs in with | May |
+| --- | --- | --- | --- |
+| `guest` | Anyone who hasn't signed in | Nothing | What the GM's **Guests** setting allows: nothing, watch, or everything |
+| `player` | A person at the table | Their code | Watch, play on the map, change their own characters |
+| `gm` | A second device run by the GM, such as a touch screen | The GM code | Everything, like the app |
+| `integration` | A tool: Stream Deck, an overlay, another app | An API key | Read, or read and write, as the key allows |
+
+The GM sets all of this up in **Settings → Remote Play → Players & Sign-in**: the guest
+level, a code per player, the GM code (off until turned on) and API keys. See
+[Remote Play](/guides/remote-play/#players-and-sign-in).
+
+A role is a name for a set of **permissions** — `read`, `write`, or both — and a **scope**, which
+entities they apply to:
+
+| | `read` | `write` |
+| --- | --- | --- |
+| **Guests, watching** | What players may see | Nothing |
+| **Players** | Their characters, and what players may see | Their characters; the map, as remote interaction allows |
+| **GM, full guests, API keys** | Everything | Everything (keys with `write` only) |
+
+What players may see is every entity the GM hasn't hidden from them: see
+[Hiding entries from players](/guides/library/#hiding-entries-from-players), and a system can hide
+a whole type with [`visibility`](/system-development/config/#per-entity-configuration). A player's
+characters are the party members the GM gave them in the [campaign
+settings](/guides/campaigns-and-modules/#party) of the campaign being played.
+
+## Credentials
+
+People type a **code**, six letters and digits shown as `ABC-DEF`, and the app answers with an
+**access token** (`ept_…`) that the client keeps and sends from then on. Codes can be reused, so a
+player signs in on every device they have with the same code; a new code signs out every device
+that used the old one. **API keys** (`epk_…`) are made in the app, shown once, and sent as they
+are. Both go in a header:
+
+```
+Authorization: Bearer ept_4mQ…
+```
+
+A request without one is a guest's. A credential that isn't valid — revoked, signed out, from a
+code that was replaced — is refused with `401` and `WWW-Authenticate: Bearer error="invalid_token"`,
+never treated as a guest, so a client learns it has to sign in again. An `Authorization` header with
+any other scheme, such as a reverse proxy's `Basic`, is ignored.
+
+Access tokens and keys don't expire, and the app stores only their hashes: a lost key can't be shown
+again, only revoked and replaced.
+
+## `GET /api/server`
+
+Who the app is, and what a client may do without signing in. Open to everyone, with or without a
+credential.
+
+```json
+{ "id": "155e17fb-…", "version": "5.2.0", "auth": { "guest": "view" } }
+```
+
+| Field | Notes |
+| --- | --- |
+| `id` | Stays the same across launches and address changes: keep sign-ins by it, not by address |
+| `version` | The app's version |
+| `auth.guest` | `none` (every client must sign in), `view` (watch without signing in) or `full` (everything without signing in, as before sign-in existed) |
+
+An app older than sign-in answers this path with something else — a `404`, or not JSON — so a
+client that finds no `auth` treats the app as one without sign-in.
+
+## `GET /api/session`
+
+Who the request's credential signs in as; a guest without one.
+
+```json
+{
+  "role": "player",
+  "permissions": ["read", "write"],
+  "name": "Shelly",
+  "player": { "id": "9B81…", "name": "Shelly", "color": "#E0FF00" },
+  "characters": [
+    { "id": "3335…", "name": "Aldric Thorne", "kind": "Character", "detail": "Warrior",
+      "url": "/sheets/default/?id=3335…" }
+  ]
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `role`, `permissions` | As above |
+| `name` | The player's, or the API key's |
+| `player` | The player signed in as, for `player` |
+| `characters` | Only for `player`: their characters in the campaign being played, by name. `url` opens one in a browser: the type's [sheet](/system-development/sheets/) when it has one, else its HTML view; absent for a type that only renders in the app. `detail` is the line under the name in the app's library, `image` and `icon` as in [listed entries](/reference/server-api/websocket/#listing-entries). Empty when no character is assigned |
+
+## `POST /api/session`
+
+Signs in with a code, `{ "code": "ABC-DEF" }` — case, spaces and the dash don't matter. Answers
+`201 Created` with the session, as `GET /api/session` describes it, plus the `accessToken`. This is
+the only time the access token is sent. The answer also sets the browser's
+[page-load cookie](#page-loads); a page on another origin can't keep it, and ignores it.
+
+```bash
+curl -X POST http://192.168.1.42:8080/api/session \
+  -H 'Content-Type: application/json' \
+  -d '{"code": "FLK-DRP"}'
+```
+
+A wrong code is `401`. After five wrong codes in a minute from one address, every attempt from it is
+`429` with `Retry-After`, the right code included, until the first of them is a minute old.
+
+## `DELETE /api/session`
+
+Signs out the access token the request sends: `204`, also when there is none or it was already
+signed out. An API key is `400`: keys are revoked in the app. The answer always clears the
+[page-load cookie](#page-loads).
+
+## What a request needs
+
+Every path under `/api` is checked by its method alone, so new endpoints are covered too:
+
+| Request | Needs |
+| --- | --- |
+| `GET /api/server`, anything on `/api/session` | Nothing |
+| `GET /api/clients` | `write`, unscoped: the GM, full guests, keys with `write` |
+| Any other `GET` | `read` |
+| Anything else: `POST`, `PUT`, `PATCH`, `DELETE` | `write`, unscoped |
+
+Reads are then narrowed by scope: lists leave out entities the client may not see, and fetching one
+is a `404`. Writes over REST need `write` on everything, so **players make no REST writes**: they
+change their characters through the WebSocket, where every write is checked against the entity's
+[model schema](/system-development/schemas/) — see [Entity subscriptions](/reference/server-api/websocket/#entity-subscriptions).
+
+A refused guest gets `401` with `WWW-Authenticate: Bearer`, since signing in may help; a refused
+client that is signed in gets `403`.
+
+## Page loads
+
+A browser following a link sends no `Authorization` header, so [signing in](#post-apisession) also
+sets a cookie that signs in the browser's page loads, and [signing out](#delete-apisession) clears
+it. Nothing else sets it.
+
+```
+Set-Cookie: encounterplus-155e17fb-…=ept_4mQ…; Path=/; Max-Age=34560000; HttpOnly; SameSite=Lax
+```
+
+| | |
+| --- | --- |
+| **Name** | `encounterplus-<server id>`, the `id` of [`GET /api/server`](#get-apiserver): cookies ignore the port, so two apps on one machine keep their own |
+| **Value** | The access token, so a new code, a sign-out or a deleted player ends it at once |
+| **Lifetime** | 400 days, the most browsers keep a cookie |
+| **Counts for** | `GET` and `HEAD` outside `/api`, without an `Authorization` header. It opens pages and never authorizes anything else; the API always wants the header |
+
+A cookie whose token is gone counts as a guest's, and the answer removes it. It isn't `Secure`,
+since the server is plain HTTP.
+
+An entity's page at its reference address, `/monster/goblin`, is a `404` to a client that may not
+see the entity, the same as for an entity that doesn't exist. With the cookie, a player opens their
+own characters and what players may see, and a GM device everything, also from a sheet that
+navigates its frame there.
+
+A browser that lost the cookie but kept its sign-in opens pages as a guest until it signs out and
+in again.
+
+A cookie belongs to the app's address, so only pages the app serves get it. A web client served
+from elsewhere signs in its API requests and its socket as usual, but the pages it frames open as a
+guest's — browsers send a `SameSite=Lax` cookie only between pages of the same site, and the
+exception, `SameSite=None`, needs HTTPS. Entities hidden from players are a `404` there, even on a
+GM device.
+
+The rest of the content outside `/api` — the web client, module and campaign files, pages, sheets'
+files and the landing page at `/` — is served to anyone who can reach the port. A sheet only shows
+an entity through the protocol, which checks access.

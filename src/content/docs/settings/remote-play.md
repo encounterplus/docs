@@ -86,7 +86,7 @@ running or not. For how it fits together, see
 | **Guests** | What a web client may do without signing in: **No Access**, **View Only** (the default) or **Full Access** |
 | **Players** | A row per player with their code; **Add Player** makes one. Tap a player to change their name or colour, copy their code, get a **New Code**, **Turn Off Sign-in**, or delete them |
 | **Game Master** | A code that signs a device in with full control; off until you **Turn On GM Code** |
-| **API Keys** | Keys for tools and integrations, each read-only or read & write, for the API or for MCP; shown once when created, and revoked here |
+| **API Keys** | Keys for tools and integrations, each read-only or read & write, for the REST API, the WebSocket and MCP alike; shown once when created, and revoked here |
 
 A new code, turning sign-in off, deleting a player and revoking a key all sign the affected devices
 out at once.

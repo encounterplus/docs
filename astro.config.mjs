@@ -118,6 +118,7 @@ export default defineConfig({
 						{ label: 'File Types', link: '/reference/file-types/' },
 						{ label: 'URL Scheme', link: '/reference/url-scheme/' },
 						{ label: 'Server API', link: '/reference/server-api/' },
+						{ label: 'MCP', link: '/reference/mcp/' },
 						{ label: 'Legacy XML', link: '/reference/legacy-xml/overview/' },
 						...schemaReference,
 					],

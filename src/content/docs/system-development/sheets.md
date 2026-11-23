@@ -25,7 +25,7 @@ things:
   something the schema doesn't allow.
 
 The **sheet SDK**, `ep.js`, is the easy way to use both. It is optional: everything it does goes
-through the [WebSocket protocol](/reference/server-api/#entity-subscriptions), which a sheet can
+through the [WebSocket protocol](/reference/server-api/websocket/#entity-subscriptions), which a sheet can
 speak without it.
 
 Before you start, give the entity type a [model schema](/system-development/schemas/). A sheet
@@ -284,7 +284,7 @@ reported there and nowhere else. `await` a write, or chain `.catch`, only where 
 something to do when that one write fails.
 
 Each error has a `message`, a `code`, and the failing op's `index` and `path`; the codes are listed
-under [Entity subscriptions](/reference/server-api/#entity-subscriptions). The store also dispatches
+under [Entity subscriptions](/reference/server-api/websocket/#entity-subscriptions). The store also dispatches
 `deleted` when the entity is deleted.
 
 ### Without a connection
@@ -443,7 +443,7 @@ where: {
 `null`, `''` and `[]` count as no value, which never equals anything, so `ne` and `nin` keep
 entries without one; add `exists: true` when they shouldn't. It is plain data, not an expression,
 and a query the app can't read rejects with an `EP.Error` saying why. The details are under
-[Where operators](/reference/server-api/#where-operators).
+[Where operators](/reference/server-api/websocket/#where-operators).
 
 ### Rolling dice
 
@@ -621,7 +621,7 @@ link is usually enough; in a browser it leaves the sheet, so give it `target="_b
 sheet open.
 
 In a browser, the page it opens is signed in by the browser's
-[page-load cookie](/reference/server-api/#page-loads), also inside the web client's dialog: an
+[page-load cookie](/reference/server-api/authentication/#page-loads), also inside the web client's dialog: an
 entry the person may not see — hidden from players — is a Not Found page, the same as one that
 doesn't exist. Inside a web client served from elsewhere than the app, pages open as a guest's.
 
@@ -889,7 +889,7 @@ files and the entity all come from the app, so the app must be running with its 
 `EP_SERVER` must point at it. With the app closed you'll see a proxy error (`ECONNREFUSED`) and an
 empty page; start the app and reload. The app accepts web socket connections from pages on `localhost` and
 your own network, so open the dev server by one of those addresses rather than a public domain
-name; see [Who can connect](/reference/server-api/#who-can-connect).
+name; see [Who can connect](/reference/server-api/websocket/#who-can-connect).
 
 **Types** come from the app. When it loads your system it writes the SDK's types to `cache/ep.d.ts`
 and your model's to `cache/schemas/<label>.d.ts`, so open the system in the app once before running
@@ -994,7 +994,7 @@ says which one your sheet was written for.
 Within a version the app only adds: new keys in states and answers, new events, new error codes, new
 SDK functions. A sheet keeps working by ignoring what it doesn't know, and by treating an error code
 it doesn't know as a refusal. The protocol's own rules are under
-[Compatibility](/reference/server-api/#compatibility) in the server API.
+[Compatibility](/reference/server-api/websocket/#compatibility) in the server API.
 
 The SDK comes with the app, so a sheet that uses something new needs an app that has it. Raise your
 system's [`compatibility.minimum`](/system-development/packaging/#compatibility) when you start
@@ -1005,7 +1005,7 @@ no change for them.
 
 ## Where to go next
 
-- [Entity subscriptions](/reference/server-api/#entity-subscriptions) — the protocol, for a sheet
+- [Entity subscriptions](/reference/server-api/websocket/#entity-subscriptions) — the protocol, for a sheet
   without the SDK: every event, op and error code.
 - [Model Schemas](/system-development/schemas/) — declaring what a sheet can write.
 - [Views](/system-development/views/#computed-attributes) — the transforms behind `view`.

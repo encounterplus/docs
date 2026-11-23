@@ -200,7 +200,9 @@ again when no other device needs it.
 Tools such as Stream Deck, stream overlays or other apps sign in with an **API key** instead of a
 code. **Add API Key** asks for a name and whether the key may only read or also change things, then
 shows the key once — copy it into the tool right away. **Revoke** a key to cut the tool off. See the
-[Server API](/reference/server-api/#authentication) for how tools use it.
+[Server API](/reference/server-api/authentication/) for how tools use it, and [MCP](/reference/mcp/)
+for connecting an AI client such as Claude: the new key's page also shows the MCP address and a
+command that adds it to Claude Code.
 
 ### The front page
 

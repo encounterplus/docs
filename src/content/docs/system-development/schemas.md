@@ -324,7 +324,7 @@ alert. Saving unchecked would let wrong data in exactly when you are working on 
 
 [Sheets](/system-development/sheets/) are checked on every write. Not checked: content imports,
 combat changes such as hit points from the token bar, migrations, and writes through the
-[REST API](/reference/server-api/#entities).
+[REST API](/reference/server-api/content/#entities).
 
 ## Errors
 
