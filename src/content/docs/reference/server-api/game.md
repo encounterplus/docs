@@ -107,14 +107,16 @@ The game being played — the loaded system's primary campaign has one at a time
 }
 ```
 
-`combatants` are [Combatants](/reference/schema/combatant/); `resources` are the
-[game resources](/reference/server-api/websocket/#game-resources) with their values. The GM, full guests and API keys see every
-combatant and every resource; anyone else what the players see — no hidden combatants (nor whose
-turn it is while a hidden one acts) and only `players` resources. With an `ETag`; `404` when no
-campaign is being played.
+`combatants` are [Combatants](/reference/schema/combatant/), hidden ones included, with
+`hidden: true` — hiding is what the table shows, not access (see
+[Visibility](/reference/server-api/content/#visibility)). `resources` are the
+[game resources](/reference/server-api/websocket/#game-resources) with their values: every one for
+the GM, full guests and API keys, and only `players` resources for anyone else. With an `ETag`;
+`404` when no campaign is being played.
 
-Starting combat, the next turn and the round are actions with consequences, not fields to write;
-the API doesn't take them yet. [`GET /api`](#get-api) is still the web client's whole snapshot.
+Starting combat, the next turn and the round are actions with consequences, not fields to write:
+see [Running the combat](#running-the-combat). [`GET /api`](#get-api) is still the web client's
+whole snapshot.
 
 ### `POST /api/game/combatants`
 
@@ -160,6 +162,27 @@ curl -X POST http://192.168.1.42:8080/api/game/next -H 'Authorization: Bearer ep
 - They need `write` access. Resetting the encounter, which removes combatants and their tokens, is
   only in the app.
 
+### `POST /api/game/end-turn`
+
+Ends one combatant's turn: whoever plays it saying they are done. The body names whose turn ends:
+
+```bash
+curl -X POST http://192.168.1.42:8080/api/game/end-turn \
+  -H 'Authorization: Bearer ept_…' -H 'Content-Type: application/json' \
+  -d '{"combatantId": "c41a…"}'
+```
+
+`200` with the game, as `next` answers it. The app decides what comes after: today the next
+combatant's turn, exactly as `next`.
+
+- Only while that combatant is acting. A turn that already ended — the request sent twice, or the
+  GM moved the turn meanwhile — is `409`, and nobody is skipped. Before combat starts it is `409`
+  too.
+- `combatantId` is required, and the only key; a combatant not in the game is `404`.
+- A player may end their own character's turn — the same rule as changing the combatant over the
+  [WebSocket](/reference/server-api/websocket/#running-the-combat). A combatant with no entity, a
+  monster, needs `write` on everything. A guest who watches can't.
+
 ## Combatants
 
 | | |
@@ -187,8 +210,10 @@ body read can be sent back, `If-Match` protects a write, errors are problems —
 - `DELETE` removes a combatant from the order. A character's combatant, or one with a token on a
   map, stays, detached; anything else is deleted. One not in combat is a `404`.
 
-A hidden combatant is a `404` for a client that doesn't read everything. Writes need `write` on
-everything — the WebSocket's `updateCombatant` is still how the web client changes its own.
+Any client that may read reads every combatant, hidden ones too. Writes need `write` on
+everything. A player changes their own character's combatant over the WebSocket instead, with
+[`updateCombatant`](/reference/server-api/websocket/#events-a-client-can-send): the same merge
+patch, checked by the same rules. They end its turn with [`end-turn`](#post-apigameend-turn).
 
 ## Messages
 

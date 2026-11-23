@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: "Signing in to the Encounter+ server API: roles, codes, access tokens, API keys, and what each request needs."
+description: "Signing in to the Encounter+ server API: roles, codes, access tokens, API keys, and who may do what."
 ---
 
 Part of the [Server API](/reference/server-api/) — not a stable public interface yet; see the note there.
@@ -120,24 +120,35 @@ Signs out the access token the request sends: `204`, also when there is none or 
 signed out. An API key is `400`: keys are revoked in the app. The answer always clears the
 [page-load cookie](#page-loads).
 
-## What a request needs
+## Who may do what
 
-Every path under `/api` is checked by its method alone, so new endpoints are covered too:
+Every request under `/api` is checked by its method, so a new endpoint follows the same rules
+without declaring anything. *Full access* below means the GM, guests when **Guests** is set to
+everything, and API keys with `write`.
 
-| Request | Needs |
+| Request | Who may send it |
 | --- | --- |
-| `GET /api/server`, anything on `/api/session` | Nothing |
-| `GET /api/clients` | `write`, unscoped: the GM, full guests, keys with `write` |
-| Any other `GET` | `read` |
-| Anything else: `POST`, `PUT`, `PATCH`, `DELETE` | `write`, unscoped |
+| `GET /api/server`, and anything on `/api/session` | Anyone, signed in or not |
+| Any other `GET` | Anyone who may read: everyone but guests when **Guests** is set to nothing |
+| `POST /api/game/end-turn` | A player, for their own character's turn, and full access |
+| `GET /api/clients`, and every other `POST`, `PUT`, `PATCH` and `DELETE` | Full access |
 
-Reads are then narrowed by scope: lists leave out entities the client may not see, and fetching one
-is a `404`. Writes over REST need `write` on everything, so **players make no REST writes**: they
-change their characters through the WebSocket, where every write is checked against the entity's
-[model schema](/system-development/schemas/) — see [Entity subscriptions](/reference/server-api/websocket/#entity-subscriptions).
+**Reads show what the client may see.** A player or a watching guest gets only what players may
+see: anything else is left out of lists, and asking for it by id is a `404` — not a `403`, so it
+doesn't give away that it exists.
 
-A refused guest gets `401` with `WWW-Authenticate: Bearer`, since signing in may help; a refused
-client that is signed in gets `403`.
+**Changes over REST need full access,** with one exception: a player may
+[end their own character's turn](/reference/server-api/game/#post-apigameend-turn). Players change
+their characters through the WebSocket instead, where each write is checked against what they may
+change and the entity's [model schema](/system-development/schemas/) — see
+[Entity subscriptions](/reference/server-api/websocket/#entity-subscriptions).
+
+**A refusal says whether signing in would help:**
+
+| Who was refused | Answer |
+| --- | --- |
+| A guest | `401` with `WWW-Authenticate: Bearer`: sign in and try again |
+| A client that is signed in | `403`: its sign-in doesn't allow it |
 
 ### Writes from other sites
 

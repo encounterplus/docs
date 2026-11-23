@@ -105,7 +105,7 @@ Same-origin callers and non-browser clients are unaffected.
 
 ### Authentication
 
-Roles, codes, access tokens, API keys, and what a request needs. [More](/reference/server-api/authentication/)
+Roles, codes, access tokens, API keys, and who may do what. [More](/reference/server-api/authentication/)
 
 | Endpoint | |
 | --- | --- |
@@ -157,6 +157,7 @@ The web client's state, the combat being played, combatants, messages. [More](/r
 | `GET /api/game` | The combat being played — [more](/reference/server-api/game/#get-apigame) |
 | `POST /api/game/combatants` | Adds an entity to it — [more](/reference/server-api/game/#post-apigamecombatants) |
 | `POST /api/game/{start\|stop\|next\|previous\|roll-initiative}` | Runs it — [more](/reference/server-api/game/#running-the-combat) |
+| `POST /api/game/end-turn` | Ends one combatant's turn, a player's own included — [more](/reference/server-api/game/#post-apigameend-turn) |
 | `/api/combatants/{id}` | One combatant — [more](/reference/server-api/game/#combatants) |
 | `POST /api/messages` | Posts to the log — [more](/reference/server-api/game/#post-apimessages) |
 
@@ -203,7 +204,5 @@ time. [More](/reference/mcp/)
 - Files in a module's or campaign's folder can be uploaded and listed but not deleted: nothing
   records which page or entity text links a file. Delete them in the Files app. See
   [A container's folder](/reference/server-api/files/#a-containers-folder).
-- Over the WebSocket nothing creates or deletes an entity or a combatant: `createEntity`,
-  `createCombatant`, `deleteEntity` and `deleteCombatant` are accepted and parsed, but no handler
-  acts on them yet. REST does both.
-- `getAttribute` and `setAttribute` are deprecated and will be removed.
+- The WebSocket creates and deletes no entities, combatants or content: it carries live state.
+  Use REST for those, with the same access token.

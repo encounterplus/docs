@@ -8,6 +8,13 @@ Part of the [Server API](/reference/server-api/) — not a stable public interfa
 Live state travels over a WebSocket on the same port. Any path upgrades; the web client connects
 to the server root.
 
+The WebSocket is for the game as it is played: what changes on the table, pushed as it happens,
+and the quick writes of play — a drag, a door, a roll, a sheet's change to its character. Creating
+and deleting things — entities, combatants, content, files — is [REST](/reference/server-api/)'s;
+a client on the socket calls it with the same [access token](/reference/server-api/authentication/#credentials).
+Both follow the same access rules, and a write the socket shares with REST, such as
+`updateCombatant`, is checked by the same rules.
+
 Every message, in both directions, is one JSON envelope:
 
 ```json
@@ -26,6 +33,13 @@ name documents, or `requestFailed { code, message }`. An event without a `reques
 notification and is never answered. An answer can be an ordinary event too: the answer to
 `subscribeEntity` is an `entityUpdated`, which says what the event is with `name` and what it
 answers with `responseId`.
+
+Map and game-client events follow the same rule. One that changes a stored object is answered with
+that object: `updateToken` with `tokenUpdated`, measurement events with `measurementUpdated`,
+area-effect events with `areaEffectUpdated` (as `updateCombatant` is with `combatantUpdated`). One
+that changes nothing stored — a drag, a door, the pointer, `clientUpdated`, a deletion — is
+answered with its own name and empty `data` once the app has taken it. Drags and the pointer are
+sent many times a second, so a client usually sends them without a `requestId`.
 
 `code` tells a client what happened, and `message` is for people:
 
@@ -87,8 +101,8 @@ turned off, they were deleted, the key was revoked — the app closes the connec
 `4401`. The client reconnects as a guest and must sign in again; the web client asks for the code.
 
 A request the connection may not make is refused with `unauthenticated` for a guest and
-`notAllowed` once signed in. Notifications, which carry no `requestId`, are dropped without an
-answer.
+`notAllowed` once signed in — also a map event while the GM has remote interaction turned off.
+Notifications, which carry no `requestId`, are dropped without an answer.
 
 ### The map
 
@@ -102,6 +116,13 @@ drags too.
 The remote interaction setting then applies to everyone who may play: `none` drops their map
 events, `all` lets them move any token, and `token` lets a player move only the tokens they
 control. A guest with full access may move any token; the web client offers it the friendly ones.
+
+What a map event may change follows REST, where writing a map object needs `write` on everything.
+A client that has it — the GM, a guest with full access — changes any field of a token with
+`updateToken`. A player changes only a token's `rotation` and `path`, on a token they may move; any
+other key is refused with `notAllowed`, and nothing is changed. Measurement and area-effect events
+reach only the map being shown, and a player changes or deletes only an area effect a token they
+may move gave off, never the GM's own.
 
 Which tokens a player controls is said by each token's `controlledBy`, set by the GM in the app's
 token editor:
@@ -176,7 +197,11 @@ app's web views ([below](#in-the-apps-web-views)); the others are for connected 
 | `tokenMoved` | `Movement` | socket | Drags a token; see [The map](#the-map) |
 | `updateDoor` | `Door` | socket | Opens or closes a door, recomputing line of sight; see [The map](#the-map) |
 | `pointerUpdated` | `Pointer` | socket | Moves this client's shared pointer; see [The map](#the-map) |
-| `updateToken` | partial object | socket | Merges changes into a token by `id`; see [The map](#the-map) |
+| `createMeasurement` | `Measurement` | socket | Adds a measurement to the map shown; answered with `measurementUpdated`; see [The map](#the-map) |
+| `updateMeasurement` / `deleteMeasurement` | `{ id, … }` / `{ id }` | socket | Changes or removes a measurement on the map shown; see [The map](#the-map) |
+| `createAreaEffect` | `AreaEffect` | socket | Adds an area effect to the map shown, its `source` a token on that map; answered with `areaEffectUpdated`; see [The map](#the-map) |
+| `updateAreaEffect` / `deleteAreaEffect` | `{ id, … }` / `{ id }` | socket | Changes or removes an area effect on the map shown; see [The map](#the-map) |
+| `updateToken` | `{ id, … }` | socket | Merges changes into a token by `id`: a player only its `rotation` and `path`, a client that may write the map any field; see [The map](#the-map) |
 | `subscribeEntity` | `{ id, api, labels? }` | both | Follows an entity; see [Entity subscriptions](#entity-subscriptions) |
 | `unsubscribeEntity` | `{ id }` | both | Stops following an entity |
 | `updateEntity` | `{ id, ops }` | both | Applies a batch of ops to a subscribed entity; see [Entity subscriptions](#entity-subscriptions) |
@@ -184,12 +209,12 @@ app's web views ([below](#in-the-apps-web-views)); the others are for connected 
 | `pickEntity` | `{ entity }` | both | Lets the user pick library entries in the app's own list; answered with `entityPicked`. Needs someone at the app, so a socket gets `unsupportedEvent`; see [Listing entries](#listing-entries) |
 | `rollDice` | `{ formula, label?, type?, mode?, creature?, rolls?, customize? }` | both | Rolls dice and logs the roll, or logs dice the client threw itself; answered with `diceRolled`, see [Rolling dice](#rolling-dice) |
 | `createMessage` | `Message` | both | Posts to the shared log, rolling a `/roll` command in it; answered with `messageCreated` on `requestId` |
-| `updateCombatant` | partial object | both | Merges changes into a combatant by `id`; answered with `combatantUpdated` on `requestId`, or `noSuchEntity` |
+| `updateCombatant` | `{ id, … }` | both | Changes a combatant by `id`, the rest a JSON merge patch checked as [`PATCH /api/combatants/{id}`](/reference/server-api/game/#combatants) checks it; answered with `combatantUpdated` on `requestId`, or `requestFailed` (`noSuchEntity`, `notAllowed`, `refused` with `errors`) |
 | `listRollOptions` | `{ formula, label?, type? }` | both | Lists what a roll link's menu offers; answered with `rollOptionsListed`, see [Roll menus](#roll-menus) |
+| `gameAction` | `{ action }` | both | Runs the combat — `start`, `stop`, `next`, `previous`, `roll-initiative` — as `POST /api/game/{action}`; answered with `gameUpdated`, see [Running the combat](#running-the-combat) |
+| `endTurn` | `{ combatantId }` | both | Ends that combatant's turn, as `POST /api/game/end-turn`; a player their own character's; answered with `gameUpdated`, see [Running the combat](#running-the-combat) |
 | `updateResource` | `{ id, add }` or `{ id, value }` | both | Changes a [game resource](/system-development/config/#game-resources) of the campaign being played; answered with `resourcesUpdated`, see [Game resources](#game-resources) |
 | `subscribeResources` | `{}` | both | Asks for the game resources the client may see; answered with `resourcesUpdated`, and a web view gets it after every change from then on, see [Game resources](#game-resources) |
-| `getAttribute` | `Attribute` | socket | **Deprecated.** Answers with the request unchanged; use `subscribeEntity` |
-| `setAttribute` | `Attribute` | socket | **Deprecated.** Writes `data` without the model schema; use `updateEntity` |
 | `trackedObjectCreated` / `trackedObjectUpdated` / `trackedObjectDeleted` / `trackedObjectsUpdated` | `TrackedObject` | socket | Reports physical objects tracked on a table-top display |
 
 :::note[What each event needs]
@@ -197,37 +222,37 @@ Map events need a client that may play, and remote interaction; see [The map](#t
 `rollDice` and `createMessage` need one that may play too. Entity events and `updateCombatant`
 check the entity: reading it for `subscribeEntity`, `queryEntities` and `pickEntity` (entries
 the client may not see are left out), changing it for `updateEntity` and `updateCombatant` — a
-player only their own characters. `updateResource` needs `write` on everything. Tracked objects
+player only their own characters; `endTurn` the same, for the combatant it names. `updateResource`
+and `gameAction` need `write` on everything. Tracked objects
 need a client that may play.
-:::
-
-:::caution[Deprecated]
-`getAttribute` and `setAttribute` are kept for clients that may still send them, and will be
-removed. New clients use [entity subscriptions](#entity-subscriptions).
 :::
 
 ## Events the app broadcasts
 
 | Group | Events |
 | --- | --- |
-| Game state | `gameUpdated`, `combatantsUpdated`, `resourcesUpdated`, `systemPaused` |
+| Game state | `gameUpdated`, `combatantUpdated`, `resourcesUpdated`, `systemPaused` |
 | Player screen | `screenUpdated`, `interactionUpdated`, `reload` |
 | Map | `mapUpdated`, `mapLoaded`, `mapFrameUpdated`, `mapFitScreen`, `mapFocus`, `mapVideoControlUpdated` |
 | Map objects | `tokenUpdated`, `tokensUpdated`, `markerUpdated`, `markersUpdated`, `tileUpdated`, `tilesUpdated`, `lightUpdated`, `lightsUpdated`, `areaEffectUpdated`, `areaEffectsUpdated`, `measurementUpdated`, `measurementsUpdated` |
-| Movement | `mapMoved`, `tokenMoved`, `markerMoved`, `tileMoved`, `areaEffectMoved`, `pointerMoved` |
+| Movement | `tokenMoved`, `markerMoved`, `tileMoved` |
 | Overlays | `fogUpdated`, `drawingsUpdated`, `lineOfSightUpdated`, `pointerUpdated` |
-| Content | `entityCreated`, `combatantCreated`, `combatantUpdated`, `combatantDeleted` |
-| Log | `messageCreated`, `messagesUpdated`, `messageDeleted` |
+| Log | `messageCreated`, `messagesUpdated` |
 | Clients | `clientConnected`, `clientDisconnected`, `clientUpdated`, `app` |
 | Object tracking | `trackedObjectCreated`, `trackedObjectUpdated`, `trackedObjectDeleted`, `trackedObjectsUpdated` |
 
-Broadcasts go to every connected client, including the one whose action caused them.
-`entityUpdated` and `entityDeleted` are not broadcast: they go only to clients subscribed to the
-entity (see below).
+Broadcasts go to every connected client that may read, including the one whose action caused
+them. A guest at `none` gets none until it [signs in](#signing-in), as
+[`GET /api`](/reference/server-api/game/#get-api) is a `401` for it. `entityUpdated` and
+`entityDeleted` are not broadcast: they go only to clients subscribed to the entity (see below).
+
+Hidden tokens, combatants and markers are broadcast like any other, with `hidden: true`: hiding is
+what the table shows, not access, and a client decides what to draw. REST reads them the same way;
+see [Visibility](/reference/server-api/content/#visibility).
 
 `resourcesUpdated` carries the whole `game.resources` list from [`GET /api`](/reference/server-api/game/#get-api) after any
 change, and replaces what the client holds; see [Game resources](#game-resources). `gameUpdated`
-never carries resources.
+carries resources only when it carries the whole game, as `GET /api` does, and then the same list.
 
 ## Game resources
 
@@ -237,8 +262,10 @@ shape of `game.resources`. It is the broadcast after every change, the answer to
 `subscribeResources`, and the answer to `updateResource`, and it always replaces what the client
 holds.
 
-A socket sees the resources the players see; a countdown at `0` is not running yet and is left out.
-The app's web views run on the GM's device and see them all.
+Which resources a client sees follows its access, as over REST: a client that reads everything —
+the GM, an API key, a guest with full access, and the app's web views, which run on the GM's
+device — sees them all; anyone else sees the players' ones, without a countdown at `0`, which is
+not running yet.
 
 `subscribeResources` asks for the list:
 
@@ -269,15 +296,37 @@ when a roll goes with Fear:
 Send exactly one of `add` and `value`. The value is kept within the resource's `min` and `max`, so
 Fear at 12 stays at 12, and `add` is applied by the app to the value it holds, so two clients
 adding at once both count. The answer is the list as it is now, the changed resource in it — unless
-it is a countdown a socket no longer sees, at `0`; everyone else learns of the change from the
+it is a countdown the client no longer sees, at `0`; everyone else learns of the change from the
 `resourcesUpdated` broadcast, the bottom bar and the player display included.
 
 Like `updateEntity`, a request needs a `requestId`: one without is ignored and not applied. Both,
-neither, a value that isn't a whole number, or another key is `invalidRequest`. A socket can
-change only resources the players see; any other `id`, GM-only ones included, is refused as
-unknown (`invalidRequest`, `no such resource`), so a player can't learn that a GM-only resource
-exists. The app's web views run on the GM's device and can change them all. With no campaign being
+neither, a value that isn't a whole number, or another key is `invalidRequest`. A client that
+doesn't read everything can change only resources the players see; any other `id`, GM-only ones
+included, is refused as unknown (`invalidRequest`, `no such resource`), so it can't learn that a
+GM-only resource exists. A client that reads everything, the app's web views among them, can
+change them all. With no campaign being
 played the request fails with `failed`.
+
+## Running the combat
+
+Two events run the combat, by the rules of their [REST](/reference/server-api/game/#running-the-combat)
+counterparts, and both answer with `gameUpdated` carrying where the combat stands — the same
+payload every client gets as a broadcast after a turn changes:
+
+```json
+→ { "name": "endTurn", "requestId": "t7", "data": { "combatantId": "c41a…" } }
+← { "name": "gameUpdated", "responseId": "t7", "data": { "started": true, "round": 2, "turn": 3, "combatantId": "9b02…", "initiativeId": "77e1…" } }
+```
+
+- `gameAction { action }` is the GM's controls: `start`, `stop`, `next`, `previous` and
+  `roll-initiative`, as `POST /api/game/{action}`. It needs `write` on everything. A turn that
+  can't move — combat not started, nobody in the order — is `refused`; an unknown action is
+  `invalidRequest`.
+- `endTurn { combatantId }` is a player saying they are done, as `POST /api/game/end-turn`. A
+  player may end their own character's turn; a combatant with no entity needs `write` on
+  everything. It names whose turn ends, so a double tap or the GM moving the turn meanwhile can't
+  skip anyone: a turn that isn't that combatant's any more is `refused`. Use it, not `next`, for an
+  *End turn* button — the app decides what comes after, today the next combatant's turn.
 
 ## Entity subscriptions
 

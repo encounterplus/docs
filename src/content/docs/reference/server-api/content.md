@@ -330,6 +330,12 @@ follow again. A `PUT` replaces it like any field, so a body without it follows. 
 `gm`, `players` or `null` is `400`. The play the GM runs — the map being played, what the screen
 shows — isn't affected.
 
+`visibility` is access, and is enforced the same over REST, [the WebSocket](/reference/server-api/websocket/)
+and [MCP](/reference/mcp/). The `hidden` flag of a token, a combatant or a marker is something
+else: what the table shows right now, which the GM toggles to time a reveal. It isn't access.
+Every client that may read gets hidden objects like any other, with `hidden: true`, and decides
+what to draw — the web client and the player display leave them out.
+
 ## Import
 
 ### `POST /api/import`

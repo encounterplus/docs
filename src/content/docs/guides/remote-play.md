@@ -88,7 +88,13 @@ Players who'd rather just watch, or a TV showing the map, can tap **Continue as 
 
 The web client mirrors the **player screen**, the same view Encounter+ sends to an external display:
 the map you have shared, the initiative order, and whatever overlay or handout you are showing. Your
-notes, the DM layer and hidden tokens stay on your device.
+notes and the DM layer stay on your device, and hidden tokens and combatants aren't shown.
+
+Hiding a token or a combatant is for the table, not a secret: the web client leaves it out, but
+the connection still carries it, so a player who goes looking can find it. What a hidden monster
+*is* — its stat block and description — stays private when you hide its
+[entry](/guides/library/#hiding-entries-from-players), as pages do when you
+[hide them](/guides/campaigns-and-modules/#hiding-content-from-players).
 
 - The map shown is the one you shared to the player screen, and line of sight follows
   [Shared Party Vision](/settings/external-screen/#shared-party-vision).
