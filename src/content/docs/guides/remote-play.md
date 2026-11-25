@@ -71,9 +71,9 @@ That address only works for people on the same network as you. For players elsew
 
 ### 4. Add your players
 
-**Settings → Remote Play → Players & Sign-in → Add Player.** Each player gets a name, a
+**Settings → Remote Play → Access → Add Player.** Each player gets a name, a
 colour and a code like `FLK-DRP`. Then, in the [campaign settings](/guides/campaigns-and-modules/#party),
-give each party member to the player who plays them. See [Players and sign-in](#players-and-sign-in).
+give each party member to the player who plays them. See [Access](#access).
 
 ### 5. Have players join
 
@@ -82,7 +82,8 @@ next session they just open the link. Their messages and rolls carry their name 
 change their own characters' sheets, and — with interactions set to *Token* — move their own tokens.
 From then on their moves show up on your map, and yours on theirs.
 
-Players who'd rather just watch, or a TV showing the map, can tap **Continue as Guest**.
+Players who'd rather just watch, or a TV showing the map, can tap **Continue as Guest** — or, once
+you turn on the [guest code](#guests), sign in with it.
 
 ## What players see
 
@@ -114,12 +115,11 @@ the connection still carries it, so a player who goes looking can find it. What 
 | **None** | View only |
 
 *Token* is the usual choice. Note that tokens can be moved through walls unless the map has
-restricted movement enabled. Guests who haven't signed in only watch, unless you
-[let them do everything](#guests).
+restricted movement enabled. [Guests](#guests) only ever watch.
 
-## Players and sign-in
+## Access
 
-**Settings → Remote Play → Players & Sign-in.**
+**Settings → Remote Play → Access.**
 
 Signing in tells the app who is at each browser, so it knows whose characters they are and what
 they may change. It's one code per person — no accounts, no passwords, nothing to approve.
@@ -139,6 +139,19 @@ Tap a player to change their name or colour, or to manage their code:
 - **Delete Player** signs them out and removes them.
 
 Players belong to the app, not to a campaign, so the same player can play in several campaigns.
+
+### Shared table
+
+A touch screen lying on the table that the players share — passing turns around one screen, or
+moving their own tokens on it — signs in as a **shared table**. **Add Shared Table** makes one,
+with a code like a player's. The table plays the whole party of the campaign you are playing: it
+moves every party member's token, with interactions set to *Token*, and changes their sheets. It
+sees only what players see, so your stat blocks and hidden pages stay private — unlike the
+[GM code](#game-master-code), which shows everything.
+
+There is nothing to assign: the table follows the [party](/guides/campaigns-and-modules/#party), and
+each party member keeps their own player for their own phone. To give the table a token that isn't a
+party member's, pick it under [Controlled By](#giving-tokens-to-players).
 
 ### Their characters
 
@@ -160,9 +173,9 @@ By**:
 
 | Option | Who moves it, with interactions set to *Token* |
 | --- | --- |
-| **Default** | Only you, or the player whose character it is |
-| **All Players** | Every player who signed in |
-| *a player* | That player only — even when the token is someone else's character |
+| **Default** | Only you, or the player whose character it is — and a [shared table](#shared-table), for a party member |
+| **All Players** | Every player who signed in, shared tables included |
+| *a player or shared table* | That one only — even when the token is someone else's character |
 
 **Default** decides from the token's character. The token stands for an entity in the library — the
 one it was placed from, shown under **Reference** in the token editor. If that entity is a party
@@ -185,15 +198,15 @@ isn't exported with the map, and deleting the player sets the token back to **De
 
 ### Guests
 
-**Guests** decides what a browser may do without signing in:
+Guests watch: they see what players see and never change anything — no moving tokens, no rolls, no
+messages. By default anyone who can reach the server is a guest without signing in, which suits a
+TV or a second screen showing the map: it never needs a code.
 
-| Option | Effect |
-| --- | --- |
-| **No Access** | Every web client must sign in with a code |
-| **View Only** | Web clients can watch without signing in; changes need a code. The default |
-| **Full Access** | Web clients can do everything without signing in, as before sign-in existed. No restrictions, be careful! |
-
-*View Only* suits a TV or a second screen showing the map: it never needs a code.
+**Turn On Guest Code** lets in only the people you give the code to. From then on a browser without
+a code sees nothing until it signs in — with the guest code, a player's or the GM's — and browsers
+already watching are asked for one. The code works on any number of devices. **New Code** signs out
+every device that used the old one; **Turn Off Guest Code** lets everyone watch again, and devices
+signed in with the code stay signed in.
 
 ### Game Master code
 
@@ -217,12 +230,24 @@ It opens the web client, and a player who signs in there sees their characters a
 sheets directly, already signed in. The web client and the front page share the sign-in, so signing
 in on one signs in the other.
 
+### Join links
+
+A link can carry a code, so a player only taps it: add `#code=` and the code to the web client's
+address from [Local Access](#3-share-the-address), as in `http://192.168.1.42:8080/client/#code=FLK-DRP`
+— or to the front page's, `http://192.168.1.42:8080/#code=FLK-DRP`. Opening it signs that device
+in, as typing the code would, and the code disappears from the address bar so it isn't bookmarked.
+A link opened on a device signed in as someone else switches it to the link's player.
+
+The link holds the code itself, so treat it like the code: **New Code** makes every link with the
+old code stop working. The address in it changes when your device gets a new one from the router;
+the code keeps working either way. A guest link for a TV adds `?runMode=tv` before the `#`.
+
 ### Things to know
 
 - **The connection isn't encrypted.** Codes keep out people who stumble on the address, but anyone
   who can watch your network could read them. Over the internet, treat what players can see as
   public.
-- **What players see.** Players and guests see everything in your library, campaigns and modules
+- **What players see.** Players, shared tables and guests see everything in your library, campaigns and modules
   except what you hide from them — [entries](/guides/library/#hiding-entries-from-players),
   [pages, groups, maps and whole modules](/guides/campaigns-and-modules/#hiding-content-from-players)
   — and types the game system hides, plus their own characters. Hidden things stay out of their
@@ -279,7 +304,7 @@ client you host yourself, hidden pages and entries never open in a browser; use 
 ### The web client keeps asking for the code
 
 The code was replaced or turned off since the device signed in, or the player was deleted. Hand the
-player their current code from **Players & Sign-in**.
+player their current code from **Access**.
 
 ### It says it is disconnected, or players drop mid-session
 

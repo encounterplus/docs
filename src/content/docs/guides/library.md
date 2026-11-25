@@ -127,7 +127,7 @@ together. **Select All** takes the lot.
 
 ### Hiding entries from players
 
-Players and guests on the [web client](/guides/remote-play/) see your whole library in pickers and
+Players, shared tables and guests on the [web client](/guides/remote-play/) see your whole library in pickers and
 lists, unless you hide entries from them. Long-press an entry (right-click on a Mac) and choose
 **Hide from Players**; a crossed-out eye after its name marks it. **Show to Players** undoes it.
 To hide several at once, tap **Select**, pick them, and use the **Players** button. Tables,

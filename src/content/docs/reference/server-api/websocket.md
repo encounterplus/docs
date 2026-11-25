@@ -90,8 +90,8 @@ API key:
 another campaign — the app sends each signed-in player's connection `sessionUpdated`, unasked, with
 the same payload, which replaces what the client holds. A token that isn't valid is answered `requestFailed` with `unauthenticated`, and the
 connection stays as it was; `authenticate` without `accessToken` signs it back out to a guest. A
-connection that never signs in is a guest's, at the GM's guest level, which applies at once when the
-GM changes it.
+connection that never signs in is a guest's: it watches, or — while guests need the guest code —
+gets nothing but answers until it signs in.
 
 A signed-in connection is named by its account: its messages and rolls carry the player's name and
 colour, whatever it sends in `clientUpdated` or a message.
@@ -99,6 +99,9 @@ colour, whatever it sends in `clientUpdated` or a message.
 When the credential behind a connection is gone — the player got a new code, their sign-in was
 turned off, they were deleted, the key was revoked — the app closes the connection with code
 `4401`. The client reconnects as a guest and must sign in again; the web client asks for the code.
+Turning the guest code on closes every connection that hasn't signed in the same way, so clients
+learn they now need a code (`auth.guest` in [`GET /api/server`](/reference/server-api/authentication/#get-apiserver)
+says `code`).
 
 A request the connection may not make is refused with `unauthenticated` for a guest and
 `notAllowed` once signed in — also a map event while the GM has remote interaction turned off.
@@ -107,18 +110,17 @@ Notifications, which carry no `requestId`, are dropped without an answer.
 ### The map
 
 Map events — `tokenMoved`, `updateToken`, `updateDoor`, `pointerUpdated`, measurements and area
-effects — need a client that may play: a player, the GM, or a guest with full access. A watching
-guest's are dropped, and the app tells such a connection the map isn't interactive: its
+effects — need a client that may play: a player, a shared table or the GM. A guest's are dropped, and the app tells such a connection the map isn't interactive: its
 `interactionUpdated` and `screenUpdated` events, and `screen.interaction` in
 [`GET /api`](/reference/server-api/game/#get-api), say `none`, whatever the setting is, so older web clients stop offering
 drags too.
 
 The remote interaction setting then applies to everyone who may play: `none` drops their map
 events, `all` lets them move any token, and `token` lets a player move only the tokens they
-control. A guest with full access may move any token; the web client offers it the friendly ones.
+control — a shared table, the whole party's.
 
 What a map event may change follows REST, where writing a map object needs `write` on everything.
-A client that has it — the GM, a guest with full access — changes any field of a token with
+A client that has it — the GM, an API key with `write` — changes any field of a token with
 `updateToken`. A player changes only a token's `rotation` and `path`, on a token they may move; any
 other key is refused with `notAllowed`, and nothing is changed. Measurement and area-effect events
 reach only the map being shown, and a player changes or deletes only an area effect a token they
@@ -242,7 +244,8 @@ need a client that may play.
 | Object tracking | `trackedObjectCreated`, `trackedObjectUpdated`, `trackedObjectDeleted`, `trackedObjectsUpdated` |
 
 Broadcasts go to every connected client that may read, including the one whose action caused
-them. A guest at `none` gets none until it [signs in](#signing-in), as
+them. A connection without a credential gets none while guests need the guest code, until it
+[signs in](#signing-in), as
 [`GET /api`](/reference/server-api/game/#get-api) is a `401` for it. `entityUpdated` and
 `entityDeleted` are not broadcast: they go only to clients subscribed to the entity (see below).
 
@@ -263,7 +266,7 @@ shape of `game.resources`. It is the broadcast after every change, the answer to
 holds.
 
 Which resources a client sees follows its access, as over REST: a client that reads everything —
-the GM, an API key, a guest with full access, and the app's web views, which run on the GM's
+the GM, an API key, and the app's web views, which run on the GM's
 device — sees them all; anyone else sees the players' ones, without a countdown at `0`, which is
 not running yet.
 

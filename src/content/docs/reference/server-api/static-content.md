@@ -20,14 +20,14 @@ The server also serves files, which is how the web client and its media reach th
 
 ## Who can fetch it
 
-Files are served like any web server's: no sign-in, whatever the guest setting — even `none`,
-which applies to the API, the WebSocket and MCP. Anyone who can reach the port and knows a path can
+Files are served like any web server's: no sign-in, guest code or not — the guest code applies to
+the API, the WebSocket and MCP. Anyone who can reach the port and knows a path can
 download the file.
 
 What the server renders is checked: [pages](#pages), tables and entities at
 [`GET /{reference}`](#get-reference) answer `404` to a client that may not see them — hidden from
 players, by themselves or by what they sit in ([visibility](/reference/server-api/content/#visibility)),
-or any of it for a guest at `none` — as they do for one that doesn't exist, and so do the
+or any of it for a client without a credential while guests need the guest code — as they do for one that doesn't exist, and so do the
 reference addresses that redirect to a page. A browser's page loads are signed in by the
 [sign-in cookie](/reference/server-api/authentication/#page-loads).
 

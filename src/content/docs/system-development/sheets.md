@@ -919,8 +919,8 @@ is happening.
 
 ### Who is looking
 
-In a browser, the person looking at a sheet may be the character's player, another player, or a
-guest who can only watch (see [Players and sign-in](/guides/remote-play/#players-and-sign-in)). The
+In a browser, the person looking at a sheet may be the character's player, another player, a
+shared table playing the whole party, or a guest, who only watches (see [Access](/guides/remote-play/#access)). The
 SDK signs the connection in before its first request, with the first of:
 
 1. `EP.configure({ accessToken })`, for a page that signs in its own way;
@@ -931,14 +931,16 @@ SDK signs the connection in before its first request, with the first of:
    stores it, and removes it from the address.
 
 A token the app refuses is forgotten, and the sheet carries on as a guest. `EP.session` says who
-the connection is, `{ role, permissions, name?, player? }`, or `null` for a guest — and in the
-app's web views, which act for the GM.
+the connection is, `{ role, permissions, name?, player? }` — `role` `guest` for one signed in with
+the guest code — or `null` when it hasn't signed in, and in the app's web views, which act for the
+GM.
 
-`store.writable` says whether this client may change the entity: `true` in the app and for the
-character's own player, `false` for a guest or someone else's character. `EP.field` and `EP.bind`
+`store.writable` says whether this client may change the entity: `true` in the app, for the
+character's own player and for a shared table when the character is in the party, `false` for a
+guest or someone else's character. `EP.field` and `EP.bind`
 keep their inputs disabled when it is `false`; draw your own controls read-only too. It is a hint
 — every write is still checked, and refused with `notAllowed` (signed in) or `unauthenticated`
-(a guest). A guest who can only watch may not roll either.
+(a guest). A guest may not roll either.
 
 An entity the client may not see — hidden from players, or another player's character in a
 system that hides characters — is refused with `noSuchEntity`, so `connect()` rejects as if it

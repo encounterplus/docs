@@ -79,7 +79,7 @@ See [System](/reference/schema/system/) and
 ### `GET /api/clients`
 
 The clients currently connected over WebSocket, with their addresses, so it needs `write` on
-everything: the GM, full guests and API keys with `write`.
+everything: the GM and API keys with `write`.
 
 ```json
 [
@@ -111,7 +111,7 @@ The game being played — the loaded system's primary campaign has one at a time
 `hidden: true` — hiding is what the table shows, not access (see
 [Visibility](/reference/server-api/content/#visibility)). `resources` are the
 [game resources](/reference/server-api/websocket/#game-resources) with their values: every one for
-the GM, full guests and API keys, and only `players` resources for anyone else. With an `ETag`;
+the GM and API keys, and only `players` resources for anyone else. With an `ETag`;
 `404` when no campaign is being played.
 
 Starting combat, the next turn and the round are actions with consequences, not fields to write:
@@ -181,7 +181,7 @@ combatant's turn, exactly as `next`.
 - `combatantId` is required, and the only key; a combatant not in the game is `404`.
 - A player may end their own character's turn — the same rule as changing the combatant over the
   [WebSocket](/reference/server-api/websocket/#running-the-combat). A combatant with no entity, a
-  monster, needs `write` on everything. A guest who watches can't.
+  monster, needs `write` on everything. A guest can't.
 
 ## Combatants
 

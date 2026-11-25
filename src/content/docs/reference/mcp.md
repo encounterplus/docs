@@ -18,7 +18,7 @@ points or add an entity to the combat — through the same checks as the
 The endpoint is `/mcp` on the app's web server: `http://192.168.1.42:8080/mcp`, with the address
 shown in **Settings → Remote Play**. The web server must be running.
 
-1. In **Settings → Remote Play → Players & Sign-in**, add an **API key**. **Read** lets the client
+1. In **Settings → Remote Play → Access**, add an **API key**. **Read** lets the client
    look; **Read & Write** lets it change things too.
 2. Copy the key — it is shown once. The same page shows the MCP address and a ready command for
    Claude Code.

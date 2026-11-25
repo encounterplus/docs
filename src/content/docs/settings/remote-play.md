@@ -74,22 +74,23 @@ remote play to work. It is versioned separately from the app and downloaded on d
 the one part of remote play that needs an internet connection — install or update it before a
 session, not during one.
 
-## Players & Sign-in
+## Access
 
-Who may connect, and what they may do. The row shows what guests may do: *No Access*, *View Only*
-or *Full Access*. Changes apply at once, without a server restart, and work whether the server is
+Who may connect, and what they may do. The row shows how guests get in: *Open to Guests*, or
+*Guest Code* once the guest code is on. Changes apply at once, without a server restart, and work whether the server is
 running or not. For how it fits together, see
-[Players and sign-in](/guides/remote-play/#players-and-sign-in).
+[Access](/guides/remote-play/#access).
 
 | Section | What it holds |
 | --- | --- |
-| **Guests** | What a web client may do without signing in: **No Access**, **View Only** (the default) or **Full Access** |
-| **Players** | A row per player with their code; **Add Player** makes one. Tap a player to change their name or colour, copy their code, get a **New Code**, **Turn Off Sign-in**, or delete them |
+| **Guests** | Guests watch and never change anything. Without a code anyone may watch (the default); **Turn On Guest Code** lets in only the people you give it to, with **New Code** and **Turn Off Guest Code** once it is on |
+| **Players** | A row per player and [shared table](/guides/remote-play/#shared-table) with its code; **Add Player** and **Add Shared Table** make one. Tap one to change its name or colour, copy its code, get a **New Code**, **Turn Off Sign-in**, or delete it |
 | **Game Master** | A code that signs a device in with full control; off until you **Turn On GM Code** |
 | **API Keys** | Keys for tools and integrations, each read-only or read & write, for the REST API, the WebSocket and MCP alike; shown once when created, and revoked here |
 
 A new code, turning sign-in off, deleting a player and revoking a key all sign the affected devices
-out at once.
+out at once. Turning the guest code on closes browsers watching without one, which then ask for a
+code; turning it off signs nobody out.
 
 ## Interactions
 
@@ -103,6 +104,5 @@ What connected players are allowed to move.
 
 *Token* is the usual choice: each signed-in player moves the tokens of the characters you gave them
 in the [campaign settings](/guides/campaigns-and-modules/#party), and tokens you
-[give them](/guides/remote-play/#giving-tokens-to-players), and nothing else. Guests who haven't
-signed in only watch, unless **Guests** is set to **Full Access** — then they may move any friendly
-token.
+[give them](/guides/remote-play/#giving-tokens-to-players), and nothing else; a
+[shared table](/guides/remote-play/#shared-table) moves the whole party's. Guests only watch.

@@ -9,23 +9,26 @@ Who a client is decides what it may do. There are four kinds:
 
 | Role | Who | Signs in with | May |
 | --- | --- | --- | --- |
-| `guest` | Anyone who hasn't signed in | Nothing | What the GM's **Guests** setting allows: nothing, watch, or everything |
-| `player` | A person at the table | Their code | Watch, play on the map, change their own characters |
+| `guest` | Anyone who hasn't signed in, or a device signed in with the guest code | Nothing — or the guest code, once the GM turns it on | Watch: read what players may see, never change anything |
+| `player` | A person at the table, or a shared table screen | Their code | Watch, play on the map, change their own characters — a shared table, the whole party's |
 | `gm` | A second device run by the GM, such as a touch screen | The GM code | Everything, like the app |
 | `integration` | A tool: Stream Deck, an overlay, another app | An API key | Read, or read and write, as the key allows |
 
-The GM sets all of this up in **Settings → Remote Play → Players & Sign-in**: the guest
-level, a code per player, the GM code (off until turned on) and API keys. See
-[Remote Play](/guides/remote-play/#players-and-sign-in).
+The GM sets all of this up in **Settings → Remote Play → Access**: the guest code (off
+until turned on), a code per player and per shared table, the GM code (off until turned on) and
+API keys. See [Remote Play](/guides/remote-play/#access).
+
+Nobody changes anything without signing in. Guests watch, with or without the guest code: the code
+only decides who may watch — anyone who can reach the server, or only the people the GM gave it to.
 
 A role is a name for a set of **permissions** — `read`, `write`, or both — and a **scope**, which
 entities they apply to:
 
 | | `read` | `write` |
 | --- | --- | --- |
-| **Guests, watching** | What players may see | Nothing |
+| **Guests** | What players may see | Nothing |
 | **Players** | Their characters, and what players may see | Their characters; the map, as remote interaction allows |
-| **GM, full guests, API keys** | Everything | Everything (keys with `write` only) |
+| **GM, API keys** | Everything | Everything (keys with `write` only) |
 
 What players may see is everything the GM hasn't hidden from them — entities, pages, groups,
 maps, encounters, references, assets, tables, modules and campaigns, each by its own
@@ -34,7 +37,10 @@ maps, encounters, references, assets, tables, modules and campaigns, each by its
 [Hiding content from players](/guides/campaigns-and-modules/#hiding-content-from-players), and a
 system can hide a whole type with [`visibility`](/system-development/config/#per-entity-configuration).
 A player's characters are the party members the GM gave them in the [campaign
-settings](/guides/campaigns-and-modules/#party) of the campaign being played.
+settings](/guides/campaigns-and-modules/#party) of the campaign being played. A **shared table** —
+a touch screen the players share — signs in as a `player` whose characters are every party member
+of that campaign, besides the player each of them has: it moves the party's tokens and changes
+their sheets, and sees only what players may see.
 
 ## Credentials
 
@@ -48,7 +54,8 @@ are. Both go in a header:
 Authorization: Bearer ept_4mQ…
 ```
 
-A request without one is a guest's. A credential that isn't valid — revoked, signed out, from a
+A request without one is a guest's — or, while guests need the guest code, may do nothing but
+sign in. A credential that isn't valid — revoked, signed out, from a
 code that was replaced — is refused with `401` and `WWW-Authenticate: Bearer error="invalid_token"`,
 never treated as a guest, so a client learns it has to sign in again. An `Authorization` header with
 any other scheme, such as a reverse proxy's `Basic`, is ignored.
@@ -58,18 +65,17 @@ again, only revoked and replaced.
 
 ## `GET /api/server`
 
-Who the app is, and what a client may do without signing in. Open to everyone, with or without a
-credential.
+Who the app is, and how guests get in. Open to everyone, with or without a credential.
 
 ```json
-{ "id": "155e17fb-…", "version": "5.2.0", "auth": { "guest": "view" } }
+{ "id": "155e17fb-…", "version": "5.2.0", "auth": { "guest": "open" } }
 ```
 
 | Field | Notes |
 | --- | --- |
 | `id` | Stays the same across launches and address changes: keep sign-ins by it, not by address |
 | `version` | The app's version |
-| `auth.guest` | `none` (every client must sign in to use the API, the WebSocket and MCP; [content](/reference/server-api/static-content/#who-can-fetch-it) stays open), `view` (watch without signing in) or `full` (everything without signing in, as before sign-in existed) |
+| `auth.guest` | `open` (anyone may watch without signing in) or `code` (guests sign in with the guest code, and a client without a credential can't use the API, the WebSocket or MCP; [content](/reference/server-api/static-content/#who-can-fetch-it) stays open). Guests never change anything either way |
 
 An app older than sign-in answers this path with something else — a `404`, or not JSON — so a
 client that finds no `auth` treats the app as one without sign-in.
@@ -94,9 +100,9 @@ Who the request's credential signs in as; a guest without one.
 | Field | Notes |
 | --- | --- |
 | `role`, `permissions` | As above |
-| `name` | The player's, or the API key's |
-| `player` | The player signed in as, for `player` |
-| `characters` | Only for `player`: their characters in the campaign being played, by name. `url` opens one in a browser: the type's [sheet](/system-development/sheets/) when it has one, else its HTML view; absent for a type that only renders in the app. `detail` is the line under the name in the app's library, `image` and `icon` as in [listed entries](/reference/server-api/websocket/#listing-entries). Empty when no character is assigned |
+| `name` | The player's, the shared table's or the API key's; none for a guest |
+| `player` | The player or shared table signed in as, for `player` |
+| `characters` | Only for `player`: their characters in the campaign being played, by name — a shared table's are the whole party. `url` opens one in a browser: the type's [sheet](/system-development/sheets/) when it has one, else its HTML view; absent for a type that only renders in the app. `detail` is the line under the name in the app's library, `image` and `icon` as in [listed entries](/reference/server-api/websocket/#listing-entries). Empty when no character is assigned |
 
 ## `POST /api/session`
 
@@ -114,6 +120,16 @@ curl -X POST http://192.168.1.42:8080/api/session \
 A wrong code is `401`. After five wrong codes in a minute from one address, every attempt from it is
 `429` with `Retry-After`, the right code included, until the first of them is a minute old.
 
+### Join links
+
+A link can carry the code, so opening it signs in: `#code=ABC-DEF` in the address's fragment, as in
+`http://192.168.1.42:8080/client/#code=FLK-DRP`. The fragment is never sent to the server and
+browsers leave it out of `Referer`. The web client and the server's front page read it on load,
+remove it from the address at once, and sign in with `POST /api/session` as above — so each device
+still gets its own access token, and **New Code** in the app makes every link with the old code
+stop working. A link wins over a sign-in the browser kept for that server: the old access token is
+signed out once the new one is kept. A web client of your own should do the same.
+
 ## `DELETE /api/session`
 
 Signs out the access token the request sends: `204`, also when there is none or it was already
@@ -123,17 +139,16 @@ signed out. An API key is `400`: keys are revoked in the app. The answer always 
 ## Who may do what
 
 Every request under `/api` is checked by its method, so a new endpoint follows the same rules
-without declaring anything. *Full access* below means the GM, guests when **Guests** is set to
-everything, and API keys with `write`.
+without declaring anything. *Full access* below means the GM and API keys with `write`.
 
 | Request | Who may send it |
 | --- | --- |
 | `GET /api/server`, and anything on `/api/session` | Anyone, signed in or not |
-| Any other `GET` | Anyone who may read: everyone but guests when **Guests** is set to nothing |
+| Any other `GET` | Anyone who may read: everyone but a client without a credential while guests need the guest code |
 | `POST /api/game/end-turn` | A player, for their own character's turn, and full access |
 | `GET /api/clients`, and every other `POST`, `PUT`, `PATCH` and `DELETE` | Full access |
 
-**Reads show what the client may see.** A player or a watching guest gets only what players may
+**Reads show what the client may see.** A player or a guest gets only what players may
 see: anything else is left out of lists, and asking for it by id is a `404` — not a `403`, so it
 doesn't give away that it exists.
 
@@ -147,19 +162,15 @@ change and the entity's [model schema](/system-development/schemas/) — see
 
 | Who was refused | Answer |
 | --- | --- |
-| A guest | `401` with `WWW-Authenticate: Bearer`: sign in and try again |
+| A guest, signed in with the guest code or not | `401` with `WWW-Authenticate: Bearer`: sign in and try again |
 | A client that is signed in | `403`: its sign-in doesn't allow it |
 
 ### Writes from other sites
 
 Any page may call the API from a browser ([CORS](/reference/server-api/#cors)), but browsers never
 send an `Authorization` header by themselves: a page from another site writes only with an access
-token or API key someone gave it. Guests need none, so with guest access set to **Full** any site a
-player has open could otherwise change the app on their network. A write without a credential is
-therefore accepted only when its `Origin` is one [the WebSocket accepts](/reference/server-api/websocket/#who-can-connect)
-— none (not a browser), the app's own address, the same machine or the local network — and is
-`401` with `WWW-Authenticate: Bearer` from anywhere else. Reads aren't affected, and a request with
-a valid credential writes from any origin.
+token or API key someone gave it. Every write needs one — guests never write — so a request with a
+valid credential writes from any origin, and one without is `401` from every origin.
 
 A tool hosted on a public site that writes to the API needs an [API key](#credentials) with `write`.
 
@@ -200,6 +211,6 @@ GM device.
 
 The files outside `/api` — the web client, module, campaign and system files, sheets' files and
 the landing page at `/` — are served like any web server's, to anyone who can reach the port,
-whatever the guest setting: see
+guest code or not: see
 [Static content](/reference/server-api/static-content/#who-can-fetch-it). A sheet only shows an
 entity through the protocol, which checks access.

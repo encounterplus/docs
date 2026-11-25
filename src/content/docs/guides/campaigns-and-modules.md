@@ -55,7 +55,7 @@ library — you can pick several at once. Drag to reorder, and swipe to remove o
 - **Nobody is added twice.** A member already in combat is skipped, so loading the party again
   after adding a latecomer is safe.
 - **Each member can have a player.** Once you've added players in
-  [Players & Sign-in](/guides/remote-play/#players-and-sign-in), a menu beside each member picks who
+  [Access](/guides/remote-play/#access), a menu beside each member picks who
   plays them. That player, signed in to the web client, can change the character's sheet and move
   its tokens. A character is assigned in this campaign only, and loses its player if it's deleted
   and imported again.

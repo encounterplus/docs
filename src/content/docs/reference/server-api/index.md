@@ -96,10 +96,8 @@ with a status and a one-key body, `{ "message": "Not Found" }`.
 other client.
 
 A page from another origin writes with the [access token or API key](/reference/server-api/authentication/#credentials)
-it was given. A write without one, from a guest, is accepted only from a page on the app's network,
-by the same rule as [the WebSocket](/reference/server-api/websocket/#who-can-connect); from
-anywhere else it is `401` — see [Writes from other sites](/reference/server-api/authentication/#writes-from-other-sites).
-Same-origin callers and non-browser clients are unaffected.
+it was given; every write needs one, whatever the origin — see
+[Writes from other sites](/reference/server-api/authentication/#writes-from-other-sites).
 
 ## Endpoints
 
@@ -109,7 +107,7 @@ Roles, codes, access tokens, API keys, and who may do what. [More](/reference/se
 
 | Endpoint | |
 | --- | --- |
-| `GET /api/server` | The server's id and version, and whether guests may connect — [more](/reference/server-api/authentication/#get-apiserver) |
+| `GET /api/server` | The server's id and version, and whether guests need the guest code — [more](/reference/server-api/authentication/#get-apiserver) |
 | `GET`, `POST`, `DELETE /api/session` | Who is signed in; sign in with a code; sign out — [more](/reference/server-api/authentication/#get-apisession) |
 
 ### Content
@@ -191,8 +189,8 @@ time. [More](/reference/mcp/)
 ## Known gaps
 
 - No TLS: codes, access tokens and API keys cross the network in plain text.
-- Files outside `/api` are served like any web server's, without signing in and whatever the
-  guest setting: anyone who can reach the port and knows a path can download the file — module,
+- Files outside `/api` are served like any web server's, without signing in, guest code or
+  not: anyone who can reach the port and knows a path can download the file — module,
   campaign and system files, `/others/`, sheets' files — including those of hidden content. The
   rendered pages, tables and entities are checked. See
   [Static content](/reference/server-api/static-content/#who-can-fetch-it).

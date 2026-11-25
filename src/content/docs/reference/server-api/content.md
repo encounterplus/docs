@@ -145,7 +145,7 @@ GM made meanwhile. Without `If-Match` the write always goes ahead.
 
 Writes notify the app, so open views redraw, and a unique entity's linked combatant takes over its
 ranges and the status effects of [linked flags](/system-development/config/#linked-status-effects).
-They need `write` on everything — the GM, full guests and API keys with `write`. A player can't
+They need `write` on everything — the GM and API keys with `write`. A player can't
 use them, and a [sheet](/system-development/sheets/) writes through
 [entity subscriptions](/reference/server-api/websocket/#entity-subscriptions) instead, where every write needs a schema.
 
@@ -318,12 +318,12 @@ Every list entry carries the item's own `visibility` when it has one — entitie
 modules and campaigns alike. It is the item's own setting only: an item that follows a hidden
 group or module has none in its entry, though players can't see it.
 
-A client whose access is scoped — a player, a guest who watches — gets only what it may see: a
+A client whose access is scoped — a player, a guest — gets only what it may see: a
 hidden item is a `404`, the same as one that doesn't exist, and so are its
 [files](/reference/server-api/files/) and, for a map, its [objects](/reference/server-api/maps/#map-objects);
 lists and [contents](#contents) leave it out, and `total` counts what is left. A hidden module's or
 campaign's own address is a `404`, but its nested paths still list what in it says `"players"`.
-A player always sees their own characters. The GM, full guests and API keys see everything.
+A player always sees their own characters. The GM and API keys see everything.
 
 Anyone who may write sets it: `PATCH` with `{ "visibility": "gm" }` hides an item, `null` makes it
 follow again. A `PUT` replaces it like any field, so a body without it follows. A value other than
