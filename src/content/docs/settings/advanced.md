@@ -81,3 +81,12 @@ Keeps backups on a schedule. On by default.
 
 Leave this on. If the database has gone more than a month without a backup, opening Settings offers
 to take one — that prompt is why it appears on the main Settings screen rather than here.
+
+## System Development
+
+Mac only, and pre-release: not in a released version of the app yet.
+
+### Development Folder
+
+A folder of your own holding game systems you are writing, read by the app where they are. See
+[Development Folder](/system-development/development-folder/).

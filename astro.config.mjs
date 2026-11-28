@@ -145,6 +145,7 @@ export default defineConfig({
 								{ label: 'Configuration', link: '/system-development/config/' },
 								{ label: 'Migrations', link: '/system-development/migrations/' },
 								{ label: 'Packaging', link: '/system-development/packaging/' },
+								{ label: 'Development Folder', link: '/system-development/development-folder/' },
 							],
 						},
 					],

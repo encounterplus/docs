@@ -28,6 +28,12 @@ A [sheet](/system-development/sheets/) with a build step ships its `sheet.json` 
 sources can stay out. Import drops `node_modules`, `.git` and `.env*` at any depth, but leave them
 out anyway to keep the archive small.
 
+:::note
+A system you work on from the [development folder](/system-development/development-folder/)
+(pre-release) is never exported by the app. Put the steps above in your repository's build script,
+along with anything else your build does.
+:::
+
 The archive is installed by opening it — **Settings → Import**, or tapping the file anywhere iOS
 or macOS offers to hand it to the app. Import decodes `system.json`, registers the system, merges
 the files into place and makes it primary.

@@ -107,6 +107,69 @@ A request the connection may not make is refused with `unauthenticated` for a gu
 `notAllowed` once signed in — also a map event while the GM has remote interaction turned off.
 Notifications, which carry no `requestId`, are dropped without an answer.
 
+### Signing in with an API key
+
+A tool sends its [API key](/reference/server-api/authentication/#using-an-api-key) in the same
+event. The field is still `accessToken`:
+
+```json
+→ { "name": "authenticate", "requestId": "a1", "data": { "accessToken": "epk_…" } }
+← { "name": "authenticated", "responseId": "a1", "data": { "role": "integration", "permissions": ["read", "write"], "name": "Stream Deck" } }
+```
+
+A key has no `player` or `characters`, and never gets `sessionUpdated`.
+
+This script signs in with a key and prints every broadcast. It runs in a browser page or in
+Node.js 22 or later, which both have `WebSocket` built in:
+
+```js
+const ws = new WebSocket('ws://192.168.1.42:8080/');
+const pending = new Map();
+let nextId = 0;
+
+// Sends a request and resolves with the data of its answer.
+function request(name, data) {
+  const requestId = String(++nextId);
+  ws.send(JSON.stringify({ name, data, requestId }));
+  return new Promise((resolve, reject) => pending.set(requestId, { resolve, reject }));
+}
+
+ws.addEventListener('open', async () => {
+  try {
+    const session = await request('authenticate', { accessToken: 'epk_…' });
+    console.log(`Signed in as ${session.name} (${session.role})`);
+  } catch (error) {
+    console.error('Sign-in failed:', error.message);
+    ws.close();
+  }
+});
+
+ws.addEventListener('message', (event) => {
+  const { name, data, responseId } = JSON.parse(event.data);
+  const waiting = responseId && pending.get(responseId);
+  if (waiting) {
+    pending.delete(responseId);
+    if (name === 'requestFailed') waiting.reject(new Error(`${data.code}: ${data.message}`));
+    else waiting.resolve(data);
+    return;
+  }
+  console.log(name, data); // app, gameUpdated, tokenMoved, messageCreated, …
+});
+
+ws.addEventListener('close', (event) => {
+  if (event.code === 4401) console.log('The key was revoked: get a new one');
+});
+```
+
+Send `authenticate` first, as soon as the socket opens. While guests need the guest code, nothing
+is broadcast to the connection until it is signed in. Once signed in, `request` sends any event in
+[Events a client can send](#events-a-client-can-send). For example, a key with `write` can advance
+the combat:
+
+```js
+await request('gameAction', { action: 'next' });
+```
+
 ### The map
 
 Map events — `tokenMoved`, `updateToken`, `updateDoor`, `pointerUpdated`, measurements and area

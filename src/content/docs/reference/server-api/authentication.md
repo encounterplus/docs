@@ -63,6 +63,45 @@ any other scheme, such as a reverse proxy's `Basic`, is ignored.
 Access tokens and keys don't expire, and the app stores only their hashes: a lost key can't be shown
 again, only revoked and replaced.
 
+### Using an API key
+
+A tool signs in with a key alone: there is no code to send and nothing to exchange it for. Add one
+in **Settings → Remote Play → Access**
+([API keys](/guides/remote-play/#api-keys)), copy it while it is shown, and send it on every
+request. [`GET /api/session`](#get-apisession) is a quick check that the key works and what it
+allows:
+
+```bash
+KEY='epk_…'
+curl http://192.168.1.42:8080/api/session -H "Authorization: Bearer $KEY"
+```
+
+```json
+{ "role": "integration", "permissions": ["read", "write"], "name": "Stream Deck" }
+```
+
+`name` is the one the key was given in the app, and a read-only key answers `["read"]`. From then
+on the same header goes on every call:
+
+```bash
+curl http://192.168.1.42:8080/api/game -H "Authorization: Bearer $KEY"
+curl -X POST http://192.168.1.42:8080/api/game/next -H "Authorization: Bearer $KEY"
+```
+
+The same works from a script or a browser page:
+
+```js
+const res = await fetch('http://192.168.1.42:8080/api/game', {
+  headers: { Authorization: `Bearer ${key}` },
+});
+if (res.status === 401) throw new Error('The key was revoked or mistyped');
+const game = await res.json();
+```
+
+On the WebSocket the key goes in the `authenticate` event instead of a header; see
+[Signing in with an API key](/reference/server-api/websocket/#signing-in-with-an-api-key). For
+[MCP](/reference/mcp/) it is the same `Authorization` header.
+
 ## `GET /api/server`
 
 Who the app is, and how guests get in. Open to everyone, with or without a credential.

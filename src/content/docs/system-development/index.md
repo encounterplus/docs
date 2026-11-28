@@ -72,6 +72,10 @@ and change the `id` in `system.json`.
 Open `Documents/systems/<id>/` in the Files app, or over a file share on a Mac, and edit the JSON
 directly. Any text editor works.
 
+On a Mac you can instead keep your systems in a folder of your own, such as one git repository per
+system, and have the app read them there: see [Development Folder](/system-development/development-folder/)
+(pre-release).
+
 :::tip
 All system JSON is parsed with **JSON5** enabled, so trailing commas and `//` comments are legal.
 The shipped D&D 5E system uses both heavily. Strict JSON is still valid JSON5, so a strict parser
@@ -121,3 +125,4 @@ from the app's own data model.
 - [Forms](/system-development/forms/) — building the editors.
 - [Views](/system-development/views/) — building the detail screens.
 - [Character Sheets](/system-development/sheets/) — interactive sheets, in the app and in a browser.
+- [Development Folder](/system-development/development-folder/) — working on systems in your own folder on a Mac (pre-release).
