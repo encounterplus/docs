@@ -54,10 +54,15 @@ are. Both go in a header:
 Authorization: Bearer ept_4mQ…
 ```
 
+The WebSocket is the exception: browsers can't set headers on it, so a connection sends its access
+token or key in an `authenticate` event instead — see
+[Signing in](/reference/server-api/websocket/#signing-in).
+
 A request without one is a guest's — or, while guests need the guest code, may do nothing but
 sign in. A credential that isn't valid — revoked, signed out, from a
 code that was replaced — is refused with `401` and `WWW-Authenticate: Bearer error="invalid_token"`,
-never treated as a guest, so a client learns it has to sign in again. An `Authorization` header with
+never treated as a guest, so a client learns it has to sign in again. A WebSocket signed in with
+it is closed with code `4401` the moment it stops being valid. An `Authorization` header with
 any other scheme, such as a reverse proxy's `Basic`, is ignored.
 
 Access tokens and keys don't expire, and the app stores only their hashes: a lost key can't be shown
@@ -203,6 +208,11 @@ change and the entity's [model schema](/system-development/schemas/) — see
 | --- | --- |
 | A guest, signed in with the guest code or not | `401` with `WWW-Authenticate: Bearer`: sign in and try again |
 | A client that is signed in | `403`: its sign-in doesn't allow it |
+
+**The WebSocket follows the same roles and permissions,** checked for each event rather than each
+method: a request is answered `requestFailed` with `unauthenticated` where REST says `401`, and
+`notAllowed` where it says `403`. Which events need what is listed under
+[Events a client can send](/reference/server-api/websocket/#events-a-client-can-send).
 
 ### Writes from other sites
 
