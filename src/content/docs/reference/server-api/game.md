@@ -192,7 +192,8 @@ combatant's turn, exactly as `next`.
 | `PATCH /api/combatants/{id}` | A [merge patch](/reference/server-api/content/#patch-apicollectionid) |
 | `DELETE /api/combatants/{id}` | Takes it out of combat: `204` |
 
-There is no list: the [game](#get-apigame) holds them. The same rules as for entities apply — the
+There is no list: the [game](#get-apigame) holds them, and a character's entity names its own as
+[`combatantId`](/reference/server-api/content/#the-body), in combat or not. The same rules as for entities apply — the
 body read can be sent back, `If-Match` protects a write, errors are problems — with these:
 
 - `id` and `reference` (the entity the combatant stands for) are the server's, and so are the

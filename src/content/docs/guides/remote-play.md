@@ -78,7 +78,7 @@ give each party member to the player who plays them. See [Access](#access).
 ### 5. Have players join
 
 Each player opens the link and types their code once. The device stays signed in from then on, so
-next session they just open the link. Their messages and rolls carry their name and colour, they can
+next session they just open the link. Their messages, rolls, pointer, measurements and area effects carry their name and colour, they can
 change their own characters' sheets, and — with interactions set to *Token* — move their own tokens.
 From then on their moves show up on your map, and yours on theirs.
 
@@ -116,6 +116,45 @@ the connection still carries it, so a player who goes looking can find it. What 
 
 *Token* is the usual choice. Note that tokens can be moved through walls unless the map has
 restricted movement enabled. [Guests](#guests) only ever watch.
+
+### Measuring and area effects
+
+While players may touch the map — Interactions set to *Token* or *All* — the web client's toolbar
+has two more tools beside Move and Pointer:
+
+| Tool | What it does |
+| --- | --- |
+| **Measure** (ruler) | Drag to measure. Each point after the first shows the distance so far, counted as the app counts it: **Grid** counts the cells crossed, **Precise** the straight distance. |
+| **Area Effect** (its shape) | Drag from the point of origin to place a **sphere**, **cone**, **line**, **cube** or **square**, its size shown as it grows. The button shows the shape it places. |
+
+A tap takes a tool up; a tap on the tool in use opens its menu, with the choices above and
+**Snap to Grid** — a small mark in the button's corner says it has one. With snapping on, points
+land on the nearest corner, edge middle or cell centre (hex centres on a hex grid), and an area
+effect's size grows in whole cells; hold **Alt** to do the opposite for one drag. The Measure menu
+also has **Keep on Map**, on by default: turn it off to measure without leaving anything behind —
+the measurement shows only on the player's screen while they drag and disappears when they let
+go, so it never reaches your map.
+
+The tools only ever draw, so measurements and effects can overlap: a drag on top of one draws a
+new one. A drag from the first or last point of a player's own measurement adds a point there
+instead, so a measurement can bend around a corner. After an area effect is placed, the toolbar
+goes back to **Move**.
+
+What players placed shows on your map at once, in their colour, and they change it with **Move**:
+
+- **Tap** it to select it; its handles appear.
+- **Drag** a point to move that point, a measurement's line or an effect's shape to move all of it,
+  and an effect's far end to resize and turn it.
+- **Delete** it with the bin beside it, or Delete or Backspace. **Esc** deselects.
+
+Players change only what they placed, and area effects coming from a token they control — the
+effect's **Source**, which you set in the app. They never change one you locked, and what they
+place is always visible and unlocked: hiding and locking are yours. You can change and delete all
+of it, on your device or in a web client signed in with the [GM code](#game-master-code).
+
+To hand a measurement or an area effect to a player — or take one back — open it in the app and
+pick them under **Players → Created By**; **GM** keeps it yours. Deleting a player hands what they
+placed back to you.
 
 ## Access
 
@@ -335,6 +374,8 @@ landscape gives players a usable amount of map.
 - There is no way to kick a connected player, and no per-game password.
 - Tokens can pass through walls unless restricted movement is enabled on the map.
 - Markers on the DM layer are not visible to players.
+- Players can't set an area effect's source or reference, and can't place cylinders; you can, in
+  the app.
 
 ## Still stuck?
 

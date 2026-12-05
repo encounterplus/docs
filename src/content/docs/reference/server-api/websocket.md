@@ -186,8 +186,44 @@ What a map event may change follows REST, where writing a map object needs `writ
 A client that has it — the GM, an API key with `write` — changes any field of a token with
 `updateToken`. A player changes only a token's `rotation` and `path`, on a token they may move; any
 other key is refused with `notAllowed`, and nothing is changed. Measurement and area-effect events
-reach only the map being shown, and a player changes or deletes only an area effect a token they
-may move gave off, never the GM's own.
+reach only the map being shown.
+
+A player may also place measurements and area effects, and change or delete what they placed.
+The app records who placed one in `createdBy`, a player id, sent with the object and never read
+from a client; the GM can hand one to another player, or take it back, in the app. It is absent on
+everything the GM placed, in the app or from a web device. A player then changes:
+
+- a measurement they drew (`createdBy` is them), sending only `type`, `color` and `data`;
+- an area effect they placed, or one whose `source` is a token they may move, sending only
+  `shape`, `color`, `x`, `y`, `angle`, `length`, `radius`, `width`, `source` and `reference` —
+  and never a `locked` one.
+
+Anything else — `hidden`, `locked`, `opacity`, `zIndex`, `asset`, `components` — is the GM's: a
+player's create or update that sends it is refused with `notAllowed`, so what a player places is
+always visible and unlocked. A player's `source` must be a token on the map shown that they may
+move, and their `reference` an address in the app (`/spell/fireball`) that names nothing yet or
+something they may read; anything hidden from them is answered `noSuchEntity`. A client that may
+write the map changes any field of any of them. Deleting a player in the app makes what they placed
+the GM's.
+
+Changes are merge updates: `updateMeasurement` and `updateAreaEffect` take the object's `id` and
+the keys that change, and leave the rest as they are. A measurement's `data` is its points, a flat
+list `[x1, y1, x2, y2, …]` in map pixels, replaced whole — a client adding a point sends them all.
+An area effect's `x` and `y` are its point of origin, `angle` the direction of its far end in
+radians, and `length` and `radius` its reach in map pixels: the app draws each shape from the one
+it uses, so a client sends both, equal, as the app does when an effect is dragged. `width` is a
+line's. A create or update is answered with the object as stored (`measurementUpdated`,
+`areaEffectUpdated`), a delete with its own name and empty `data`; every client then gets the
+change as a broadcast — the object itself, or the whole list after a create or delete
+(`measurementsUpdated`, `areaEffectsUpdated`).
+
+```json
+→ { "name": "createMeasurement", "requestId": "m1", "data": { "id": "7C1E…", "type": "grid", "color": "#E0FF00", "data": [300, 150, 450, 150] } }
+← { "name": "measurementUpdated", "responseId": "m1", "data": { "id": "7C1E…", "type": "grid", "color": "#E0FF00", "hidden": false, "data": [300, 150, 450, 150], "createdBy": "9B81…" } }
+→ { "name": "updateMeasurement", "requestId": "m2", "data": { "id": "7C1E…", "data": [300, 150, 450, 150, 450, 300] } }
+→ { "name": "deleteMeasurement", "requestId": "m3", "data": { "id": "7C1E…" } }
+← { "name": "deleteMeasurement", "responseId": "m3", "data": {} }
+```
 
 Which tokens a player controls is said by each token's `controlledBy`, set by the GM in the app's
 token editor:
@@ -262,10 +298,10 @@ app's web views ([below](#in-the-apps-web-views)); the others are for connected 
 | `tokenMoved` | `Movement` | socket | Drags a token; see [The map](#the-map) |
 | `updateDoor` | `Door` | socket | Opens or closes a door, recomputing line of sight; see [The map](#the-map) |
 | `pointerUpdated` | `Pointer` | socket | Moves this client's shared pointer; see [The map](#the-map) |
-| `createMeasurement` | `Measurement` | socket | Adds a measurement to the map shown; answered with `measurementUpdated`; see [The map](#the-map) |
-| `updateMeasurement` / `deleteMeasurement` | `{ id, … }` / `{ id }` | socket | Changes or removes a measurement on the map shown; see [The map](#the-map) |
-| `createAreaEffect` | `AreaEffect` | socket | Adds an area effect to the map shown, its `source` a token on that map; answered with `areaEffectUpdated`; see [The map](#the-map) |
-| `updateAreaEffect` / `deleteAreaEffect` | `{ id, … }` / `{ id }` | socket | Changes or removes an area effect on the map shown; see [The map](#the-map) |
+| `createMeasurement` | `Measurement` | socket | Adds a measurement to the map shown, recording a player as its `createdBy`; answered with `measurementUpdated`; see [The map](#the-map) |
+| `updateMeasurement` / `deleteMeasurement` | `{ id, … }` / `{ id }` | socket | Changes or removes a measurement on the map shown: a player only one they drew; see [The map](#the-map) |
+| `createAreaEffect` | `AreaEffect` | socket | Adds an area effect to the map shown, its `source` a token on that map (by id), recording a player as its `createdBy`; answered with `areaEffectUpdated`; see [The map](#the-map) |
+| `updateAreaEffect` / `deleteAreaEffect` | `{ id, … }` / `{ id }` | socket | Changes or removes an area effect on the map shown: a player only one they placed or one from a token they move, never a locked one; see [The map](#the-map) |
 | `updateToken` | `{ id, … }` | socket | Merges changes into a token by `id`: a player only its `rotation` and `path`, a client that may write the map any field; see [The map](#the-map) |
 | `subscribeEntity` | `{ id, api, labels? }` | both | Follows an entity; see [Entity subscriptions](#entity-subscriptions) |
 | `unsubscribeEntity` | `{ id }` | both | Stops following an entity |

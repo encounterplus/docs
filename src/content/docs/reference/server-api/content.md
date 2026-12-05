@@ -44,11 +44,15 @@ what a client read can be sent back changed:
 }
 ```
 
-The server owns `id`, `kind`, `system`, `moduleId`, `campaignId`, `created`, `modified`,
-`appVersion`, `systemVersion` and `meta`: they are sent, and ignored when written. `visibility` is
-the entry's own [visibility](#visibility). `kind` comes
+The server owns `id`, `kind`, `system`, `moduleId`, `campaignId`, `combatantId`, `created`,
+`modified`, `appVersion`, `systemVersion` and `meta`: they are sent, and ignored when written.
+`visibility` is the entry's own [visibility](#visibility). `kind` comes
 from the collection, and an entry stays in the container it was created in. A combatant has
-[its own address](/reference/server-api/game/#combatants) and is never part of the body.
+[its own address](/reference/server-api/game/#combatants) and is never part of the body. A
+standalone entry — a character, whose combatant is kept between sessions — carries its combatant
+as `combatantId` whenever it has one, in combat or not: read or change it at
+`/api/combatants/{combatantId}`. Other entries have no `combatantId`, since each of their tokens
+fights as its own combatant (find those in [`GET /api/game`](/reference/server-api/game/)).
 
 `data` is checked the way the entity editor checks it on Save: against the type's
 [model schema](/system-development/schemas/) when the system declares one — only the keys that

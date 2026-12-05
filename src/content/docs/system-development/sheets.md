@@ -616,9 +616,66 @@ its own alert, with Cancel and OK, and a browser in its own style.
 ### Opening things
 
 `EP.open('/item/broadsword')` opens a reference the way a link to it would: the app shows its card
-over the sheet, a browser goes to it. A plain `<a href="/item/broadsword">` does the same, so a
-link is usually enough; in a browser it leaves the sheet, so give it `target="_blank"` to keep the
-sheet open.
+over the sheet, the web client opens it in a floating window of its own, and a browser tab goes to
+it. A plain `<a href="/item/broadsword">` does the same, so a link is usually enough. In a browser
+tab of its own the sheet is left behind, so give the link `target="_blank"` if the sheet should stay
+open there (the web client then leaves it to the browser too). `EP.open(reference, { title })` names
+the window; a link's window is named by its text.
+
+#### Links in the web client's windows
+
+The web client shows sheets, stat blocks and other views in floating windows. When a page in one
+loads `ep.js` — every sheet that uses the SDK, and every template through
+[`{{ runtime }}`](/system-development/views/#the-html-renderer) — a plain click on a link to a reference opens the
+reference in a new window, and the sheet stays where it is. Only the address decides, so links
+written in Markdown work as well as your own markup. These are references:
+
+- `/<label>/<name>` and `/<label>/<name>/<source>`, such as `/item/axe`, `/monster/goblin/mm`,
+  `/entity/<id>`, `/table/wild-magic` or `/page/intro`, with or without a query
+- `/module/<slug>/page/<slug>`, and the same under `campaign` and `system`
+
+Everything else stays a link: files (anything with an extension), the sheet's own files and pages
+(`/sheets/…`), a page's own address and links between pages (`/modules/…`), `/roll/` links, other
+sites, and anchors in the page. So do middle clicks and clicks with a modifier key, links with a
+`target` other than `_self` or with `download`, and any click your own code has already handled
+with `preventDefault()` (a router's, for example): the SDK looks at the click last, after every
+listener of the page, and never stops it from reaching them.
+
+Two attributes change it, on a link or on anything around it, and the nearest one decides:
+
+| Attribute | What it does |
+| --- | --- |
+| `data-ep-navigate` | Keeps links links. On `<html>` it turns the behaviour off for the whole page. |
+| `data-ep-reference` | Opens a link to any address on the app's server in a window, whatever its form. |
+
+```html
+<nav data-ep-navigate>
+  <a href="/item/axe">Equipment</a>       <!-- a link -->
+  <a href="/spell/light" data-ep-reference>Light</a>   <!-- a window: the nearer marker -->
+</nav>
+```
+
+A sheet that builds its markup in script can turn it off with
+`EP.configure({ referenceLinks: false })` instead. In the app's web views and in a browser tab of
+their own, nothing changes: the app follows links into its cards, a tab follows them.
+
+A window showing an entry or a table, such as a token's stat block or an item opened from a sheet,
+fits its height to the page once it has loaded, as the app fits its cards: no taller than it
+opened, and only the first time, until it is moved or resized. It shows only once it has, or
+shortly after the page loaded if no height comes. It measures the height of `<html>`,
+so a stylesheet that stretches the page to its frame (`min-height: 100vh` on `body`) keeps the
+window at full height. Sheets and pages always open at full height: a sheet draws itself after it
+has loaded.
+
+Without the SDK, a page speaks the same messages with `postMessage`. The web client posts
+`{ type: 'encounterplus:host', version: 1 }` to each page a window loads, and again whenever the page
+posts `{ type: 'encounterplus:ready', version: 1 }` to its parent, so a script that starts late
+still hears it. From then on the page can post `{ type: 'encounterplus:open', version: 1, path,
+title }` to the parent, at the origin the host message came from: `path` is an address on the app's
+server, starting with a single `/`. Once the page has loaded it may post
+`{ type: 'encounterplus:size', version: 1, height }`, its content's height in CSS pixels, which the
+web client needs when it can't measure the page itself, being served from elsewhere than the app.
+The web client takes these only from its own window's page, on the app's origin.
 
 In a browser, the page it opens is signed in by the browser's
 [page-load cookie](/reference/server-api/authentication/#page-loads), also inside the web client's dialog: an
@@ -908,6 +965,7 @@ The same sheet runs in both, with a few differences:
 | `EP.roll` | The dice roller; can resolve `null` | Rolled by the app without showing anything, logged under the browser's name; shown by `ep-ui.js` or your `onRoll` |
 | `EP.roll` with a `roller` | Your dice; the app computes the result | The same |
 | `EP.query` | The same | The same |
+| A link to a reference | The app's card over the sheet | A floating window in the web client; a tab of its own follows it |
 | `store.client` | `app` | `browser` |
 | Signed in | Always, as the GM | As the person who signed in, or a guest; see [Who is looking](#who-is-looking) |
 | `store.writable` | `true` | Whether this client may change the entity |

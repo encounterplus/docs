@@ -45,8 +45,9 @@ effects, walls and drawings inline.
   the write `412` rather than moving it back. For a single object during play, use its own
   address ([Map objects](#map-objects)).
 - Some fields are the server's, sent and never written: a token's `combatant` (its own address,
-  [Combatants](/reference/server-api/game/#combatants)) and `controlledBy`, an area effect's `source`, and the map's `fog`,
-  `canvas`, `snapshot` and `version`. A token's `image`, `entityId`, `player` and `path` and a
+  [Combatants](/reference/server-api/game/#combatants)) and `controlledBy`, an area effect's `source` (the id of the
+  token it comes from), an area effect's and a measurement's `createdBy` (the player who placed it from the web
+  client, [The map](/reference/server-api/websocket/#the-map)), and the map's `fog`, `canvas`, `snapshot` and `version`. A token's `image`, `entityId`, `player` and `path` and a
   light's `sight` are read-only views of other state.
 - A token's, tile's, area effect's or aura's `asset` is that object's own copy: edit it inline
   (`type`, `parameters`, `components`, `resource`); it keeps its id across writes, and a copy
