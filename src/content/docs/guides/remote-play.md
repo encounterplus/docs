@@ -72,10 +72,21 @@ That address only works for people on the same network as you. For players elsew
 ### 4. Add your players
 
 **Settings → Remote Play → Access → Add Player.** Each player gets a name, a
-colour and a code like `FLK-DRP`. Then, in the [campaign settings](/guides/campaigns-and-modules/#party),
-give each party member to the player who plays them. See [Access](#access).
+colour and a code like `FLK-DRP`. See [Players](#players).
 
-### 5. Have players join
+### 5. Assign player characters
+
+A player with a code can sign in, but plays nobody yet: until you give them a character, they can't
+change a sheet or move a token. Characters are given per campaign:
+
+1. Open **Settings → Current Campaign → Campaign Settings**.
+2. Under **Party**, tap **Add Party Member** and pick the player characters, if they aren't there yet.
+3. Beside each member, open the menu showing **No Player** and pick who plays them.
+4. Tap **Save**.
+
+See [Player characters](#player-characters) for the details.
+
+### 6. Have players join
 
 Each player opens the link and types their code once. The device stays signed in from then on, so
 next session they just open the link. Their messages, rolls, pointer, measurements and area effects carry their name and colour, they can
@@ -192,10 +203,29 @@ There is nothing to assign: the table follows the [party](/guides/campaigns-and-
 each party member keeps their own player for their own phone. To give the table a token that isn't a
 party member's, pick it under [Controlled By](#giving-tokens-to-players).
 
-### Their characters
+### Player characters
 
-Which character a player plays is set per campaign, in the [party](/guides/campaigns-and-modules/#party):
-pick the player beside each party member. A player signed in then:
+Adding a player gives them a code, not a character. Which character a player plays is set per
+campaign, in the campaign's [party](/guides/campaigns-and-modules/#party):
+
+1. Add the player under **Settings → Remote Play → Access**, if you haven't yet.
+2. Open **Settings → Current Campaign → Campaign Settings** — or, for another campaign, the menu on
+   its detail screen → **Campaign Settings**.
+3. Under **Party**, tap **Add Party Member** and pick the characters from the library, if they
+   aren't there yet. Any entity can be a member, so a companion or sidekick can have a player too.
+4. Beside each member, open the menu showing **No Player** and pick the player who plays them. A
+   player can play several members; each member has one player.
+5. Tap **Save**.
+
+The menu appears once at least one player exists, and only beside a member that is in your
+library — a member whose entry was deleted can't be given a player. Shared tables aren't offered
+there: a [shared table](#shared-table) plays the whole party anyway.
+
+The choice takes effect as you save, also for players already connected. It belongs to that
+campaign only: a player plays nobody in a campaign where you haven't picked them, and a character
+deleted and imported again loses its player, so pick it once more.
+
+A player signed in then:
 
 - can change their own characters, on their sheets — and only those,
 - moves their own characters' tokens, with interactions set to *Token* — the web client knows

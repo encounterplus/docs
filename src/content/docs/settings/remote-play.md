@@ -88,6 +88,10 @@ running or not. For how it fits together, see
 | **Game Master** | A code that signs a device in with full control; off until you **Turn On GM Code** |
 | **API Keys** | Keys for tools and integrations, each read-only or read & write, for the REST API, the WebSocket and MCP alike; shown once when created, and revoked here |
 
+Adding a player doesn't give them a character: which character each player plays is picked per
+campaign, beside each party member in **Campaign Settings** — see
+[Player characters](/guides/remote-play/#player-characters).
+
 A new code, turning sign-in off, deleting a player and revoking a key all sign the affected devices
 out at once. Turning the guest code on closes browsers watching without one, which then ask for a
 code; turning it off signs nobody out.
