@@ -409,6 +409,7 @@ roll's outcome:
 | `greater` | The dice of the first label have a higher result than those of the second |
 | `result` | The roll's result passes the [test](#outcome-tests) |
 | `target` | The roll's [target](/reference/dice-expressions/#targets) passes the test — `65` in `1d100 <= 65`. A roll without a target has no value here |
+| `natural` | A die's own face passes the test, whatever the formula adds to it, keyed by the die: `{ "d20": 20 }`. See [natural dice](#natural-dice) |
 | `labels` | Every label named is on one of the roll's dice terms |
 | `faces` | The roll has dice, and every dice term has one of these faces: `[100]` |
 | `types` | The roll's type is one of these: `["check"]` |
@@ -418,6 +419,18 @@ don't count, so an advantage die changes the total but not the outcome. Should m
 carry a label, their results are added. A roll missing either label doesn't match, so a plain `2d12`
 or a damage roll gets no outcome. An entry without an `id`, with an empty `when`, or with a key or
 test the app can't read is skipped.
+
+A roll with a target that no rule matches gets the app's own outcome, `success` or `failure` by the
+target's comparison, labelled `Roll.Success` / `Roll.Failure` when the system's language files have
+those keys and *Success* / *Failure* otherwise. So a system needs no rules for a plain check against
+a difficulty, and rules only where it reads more than that. A roll without a target that no rule
+matches has no outcome.
+
+The outcome is worked out wherever the roll is — the dice roller, a roll from chat, a sheet's
+`EP.roll` — and stored with the roll, so the log keeps it, the web client shows it, and a sheet gets
+it as `roll.outcome`. It only names the result: what follows from it, such as gaining Hope or giving
+the GM Fear, is the sheet's to apply, since only the sheet knows whether the roll was one that
+counts.
 
 #### Outcome tests
 
@@ -450,17 +463,27 @@ Call of Cthulhu reads its success levels this way, rolled as `1d100 <= 65`:
 ]
 ```
 
-A roll with a target that no rule matches gets the app's own outcome, `success` or `failure` by the
-target's comparison, labelled `Roll.Success` / `Roll.Failure` when the system's language files have
-those keys and *Success* / *Failure* otherwise. So a system needs no rules for a plain check against
-a difficulty, and rules only where it reads more than that. A roll without a target that no rule
-matches has no outcome.
+#### Natural dice
 
-The outcome is worked out wherever the roll is — the dice roller, a roll from chat, a sheet's
-`EP.roll` — and stored with the roll, so the log keeps it, the web client shows it, and a sheet gets
-it as `roll.outcome`. It only names the result: what follows from it, such as gaining Hope or giving
-the GM Fear, is the sheet's to apply, since only the sheet knows whether the roll was one that
-counts.
+`result` is the roll's total, so on `1d20 + 7` a result of 20 is a 13 on the die. `natural` tests
+the die itself, keyed by the die, with the same tests as `result`:
+
+```json
+"outcomes": [
+  { "id": "critical", "label": "Roll.CriticalHit", "when": { "types": ["attack"], "natural": { "d20": 20 } } },
+  { "id": "fumble", "label": "Roll.CriticalMiss", "when": { "types": ["attack"], "natural": { "d20": 1 } } }
+]
+```
+
+The face is that of the first term of those dice that keeps one die: the d20 of `1d20 + 7`, the
+higher of `2d20kh1 + 7`, the second throw of `1d20r1 + 7`. Other dice don't count, so the Bless die
+of `1d20 + 5 + 1d4` and the dice of a damage roll are never the d20, and a roll whose d20s are all
+kept, `2d20`, has no natural face. A die name takes its faces, `d20`, `d12`, `d100`, and an object
+may test several dice, all of which must hold. D&D 5e's critical hit is for attacks only, hence the
+`types`; Daggerheart's adversaries, whose attack is the only d20 roll, need no type:
+`{ "id": "critical", "label": "Roll.Critical", "when": { "natural": { "d20": 20 } } }`.
+
+#### Roll options
 
 **`options`** lists what a roll link's menu offers after the plain roll — a right-click, or a long
 press on a touch screen, wherever `ep-ui.js` is loaded (see [Roll menus](/system-development/sheets/#roll-menus)).
