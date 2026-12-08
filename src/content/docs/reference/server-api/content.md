@@ -156,7 +156,7 @@ use them, and a [sheet](/system-development/sheets/) writes through
 ## Modules and campaigns
 
 `GET /api/modules` and `GET /api/campaigns` list the loaded system's modules and campaigns as
-`{ entries, total }`, sorted by name. `search` (part of the name) and `ids` (comma separated)
+`{ entries, total }`, sorted by name. `search` (part of the name, ignoring case and diacritics) and `ids` (comma separated)
 narrow the list, `offset` and `limit` page it, and the entity-only `where`, `sort` and `keys` are
 `400`. `GET /api/modules/{id}` and `GET /api/campaigns/{id}` read one: the
 [Module](/reference/schema/module/) and [Campaign](/reference/schema/campaign/) models. Their

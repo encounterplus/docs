@@ -469,10 +469,19 @@ if (roll) {
 ```
 
 Each dice term is a group of its own in `roll.dice`, and a [label](/reference/dice-expressions/#labelled-terms)
-finds it whatever the formula's order. When the system declares outcomes for labelled dice
+finds it whatever the formula's order. When the system declares outcomes
 ([`dice.outcomes`](/system-development/config/#dice)), the roll carries the one it gave as
 `roll.outcome`, which the log shows too: branch on its `id`, and apply what follows from it — the
 app only names it.
+
+A roll against a number writes it as the formula's [target](/reference/dice-expressions/#targets),
+so the app reads the outcome rather than the sheet:
+
+```js
+const roll = await EP.roll(`1d100 <= ${skill}`, { label: 'Spot Hidden', type: 'check' })
+// roll.target is the skill, roll.outcome.id 'hard' with Call of Cthulhu's rules,
+// else 'success' or 'failure'
+```
 
 It rejects when the formula can't be rolled, and the roll reaches the shared log unless it is
 private. In the app, the dice roller shows the roll and `roll` is the first result to finish;

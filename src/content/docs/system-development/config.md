@@ -354,7 +354,7 @@ system written for a newer app still loads.
 
 ### Dice
 
-How labelled dice look in the 3D roller, what outcome a roll's labelled dice give, and what a roll
+How labelled dice look in the 3D roller, what outcome a roll gives, and what a roll
 link's menu offers besides the plain roll. A label is
 written after a dice term in a formula, `1d12[Hope]` (see
 [Labelled terms](/reference/dice-expressions/#labelled-terms)); this is Daggerheart's duality roll:
@@ -396,16 +396,65 @@ roll's outcome:
 
 | Key | Values |
 | --- | --- |
-| `id` | Required. What sheets branch on: a roll carries it as `outcome.id` |
+| `id` | Required. What sheets branch on: a roll carries it as `outcome.id`. Several rules may share one, when an outcome has more than one way to it |
 | `label` | The name the log shows; a localization key works here. Defaults to the `id`, capitalized |
 | `color` | The colour the log shows the name in, `#rrggbb` |
-| `when` | Required. One comparison of two labels' results: `equal` (the same) or `greater` (the first is higher) |
+| `when` | Required. The conditions of the roll, every one of which must hold |
 
-A comparison uses the results of the dice with those labels — other dice and the modifier don't
-count, so an advantage die changes the total but not the outcome. Should more than one term carry a
-label, their results are added. A roll missing either label matches no rule, so a plain `2d12` or a
-damage roll gets no outcome. An entry without an `id`, or with a `when` the app can't read, is
-skipped.
+`when` takes any of these keys:
+
+| Key | Holds when |
+| --- | --- |
+| `equal` | The dice of two labels have the same result: `["Hope", "Fear"]` |
+| `greater` | The dice of the first label have a higher result than those of the second |
+| `result` | The roll's result passes the [test](#outcome-tests) |
+| `target` | The roll's [target](/reference/dice-expressions/#targets) passes the test — `65` in `1d100 <= 65`. A roll without a target has no value here |
+| `labels` | Every label named is on one of the roll's dice terms |
+| `faces` | The roll has dice, and every dice term has one of these faces: `[100]` |
+| `types` | The roll's type is one of these: `["check"]` |
+
+`equal` and `greater` use the results of the dice with those labels — other dice and the modifier
+don't count, so an advantage die changes the total but not the outcome. Should more than one term
+carry a label, their results are added. A roll missing either label doesn't match, so a plain `2d12`
+or a damage roll gets no outcome. An entry without an `id`, with an empty `when`, or with a key or
+test the app can't read is skipped.
+
+#### Outcome tests
+
+A test of `result` or `target` is a value to equal, or an object of operators that must all hold:
+
+| Operator | Holds when the number is |
+| --- | --- |
+| a plain value | Equal to it: `"result": 1` |
+| `ne` | Not equal to it |
+| `lt`, `lte`, `gt`, `gte` | Less than, at most, greater than, at least: `{ "gte": 96 }` |
+| `exists` | `true`: there is a number (a target, say); `false`: there is none |
+
+A value is a whole number or a formula over the target — `"target"`, `"target/2"`, `"target/5"`,
+`"target * 2 + 1"` — worked out with the [dice arithmetic](/reference/dice-expressions/#arithmetic),
+whose division rounds down. A value that names the target has none on a roll without one, so no
+test of it holds there. A test of `result` alone holds for any roll with that result, a damage roll
+too: add `"target": { "exists": true }`, `faces` or `types` to keep it to the rolls it is about.
+
+Call of Cthulhu reads its success levels this way, rolled as `1d100 <= 65`:
+
+```json
+"outcomes": [
+  { "id": "critical", "label": "Roll.Critical", "when": { "target": { "exists": true }, "result": 1 } },
+  { "id": "fumble", "label": "Roll.Fumble", "when": { "target": { "exists": true }, "result": 100 } },
+  { "id": "fumble", "label": "Roll.Fumble", "when": { "target": { "lt": 50 }, "result": { "gte": 96 } } },
+  { "id": "extreme", "label": "Roll.Extreme", "when": { "result": { "lte": "target/5" } } },
+  { "id": "hard", "label": "Roll.Hard", "when": { "result": { "lte": "target/2" } } },
+  { "id": "regular", "label": "Roll.Regular", "when": { "result": { "lte": "target" } } },
+  { "id": "failure", "label": "Roll.Failure", "when": { "target": { "exists": true } } }
+]
+```
+
+A roll with a target that no rule matches gets the app's own outcome, `success` or `failure` by the
+target's comparison, labelled `Roll.Success` / `Roll.Failure` when the system's language files have
+those keys and *Success* / *Failure* otherwise. So a system needs no rules for a plain check against
+a difficulty, and rules only where it reads more than that. A roll without a target that no rule
+matches has no outcome.
 
 The outcome is worked out wherever the roll is — the dice roller, a roll from chat, a sheet's
 `EP.roll` — and stored with the roll, so the log keeps it, the web client shows it, and a sheet gets
@@ -423,7 +472,8 @@ instead:
 | `id` | Required. What a view's `ep-roll` handler sees as `option`. `roll`, `public`, `private` and `customize` are the app's own |
 | `label` | The name the menu shows; a localization key works here. Defaults to the `id`, capitalized |
 | `add` | A term added at the end of the formula, subtracted with a leading `-`: `-1d6[Disadvantage]` |
-| `transform` | What changes in the roll's dice: `advantage` (each d20 becomes `2d20kh1`), `disadvantage` (`2d20kl1`) or `critical` (every dice term rolls twice the dice) |
+| `transform` | What changes in the roll's dice: `advantage` (each d20 becomes `2d20kh1`), `disadvantage` (`2d20kl1`), `critical` (every dice term rolls twice the dice), `bonus` (each `d100` gains [bonus dice](/reference/dice-expressions/#bonus-and-penalty-dice), `1d100b1`) or `penalty` (`1d100p1`) |
+| `count` | With `bonus` or `penalty` only: how many dice, 1 to 10. Defaults to 1 |
 | `when` | Which rolls the option applies to; every key given must hold, and an option without `when` applies to every roll |
 
 An option has one of `add` and `transform`. `when` tests the roll:
@@ -441,6 +491,19 @@ D&D 5e's, which the app's older menu had built in:
   { "id": "advantage", "label": "Roll.Advantage", "when": { "faces": [20] }, "transform": "advantage" },
   { "id": "disadvantage", "label": "Roll.Disadvantage", "when": { "faces": [20] }, "transform": "disadvantage" },
   { "id": "critical", "label": "Roll.Critical", "when": { "faces": [4, 6, 8, 10, 12] }, "transform": "critical" }
+]
+```
+
+Call of Cthulhu's bonus and penalty dice. A bonus die cancels a penalty die the roll already has,
+and the other way round, so a link to `1d100p1 <= 65` offers `1d100 <= 65` as *Bonus Die*; an added
+term or a transform keeps the roll's target last:
+
+```json
+"options": [
+  { "id": "bonus", "label": "Roll.BonusDie", "when": { "faces": [100] }, "transform": "bonus" },
+  { "id": "bonus2", "label": "Roll.TwoBonusDice", "when": { "faces": [100] }, "transform": "bonus", "count": 2 },
+  { "id": "penalty", "label": "Roll.PenaltyDie", "when": { "faces": [100] }, "transform": "penalty" },
+  { "id": "penalty2", "label": "Roll.TwoPenaltyDice", "when": { "faces": [100] }, "transform": "penalty", "count": 2 }
 ]
 ```
 

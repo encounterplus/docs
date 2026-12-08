@@ -564,7 +564,7 @@ entries the client may see are listed and counted, here, in `pickEntity` and ove
 | Field | Notes |
 | --- | --- |
 | `entity` | Required. The entity kind as the system's definitions name it (`Item`, not a label); the loaded system's entries of that kind and of the kinds extending it are listed |
-| `search` | Part of the name, any case |
+| `search` | Part of the name, ignoring case and diacritics: `sek` finds "Šek", and "Šek" finds "Sek" |
 | `where` | An object of paths and what their values must be, every one holding: a value to equal, a list to equal one of, or [operators](#where-operators). Paths are `name`, `type`, `kind`, `source`, `tags`, or anything under `data.`. Values are text, numbers and booleans; numbers compare as numbers (`2` matches `2.0`) and never as booleans, text exactly, and a stored list (`tags`) matches when any of its items does. A missing value, `null`, `""` and `[]` are no value, which equals nothing |
 | `sort` | A path, as for `where`, descending with a `-` prefix: `-data.weight`. Numbers sort as numbers and text in Finder order; entries without the value go last. Name order when left out |
 | `keys` | Paths each entry carries, so a picker can show columns without fetching every entry: `data.` paths in its `data`, stored values, and `view.` paths in its `view`, values the app computes through the system's transforms (`view.data.evasion`). `"list"`, alone or in the list, stands for the `data.` paths the system's list of the kind filters, groups and sorts by (its `filters.json`) — what a picker shows without knowing the system; a kind without filters has none. Computed values cost more: the app works them out for the page it answers, never for the whole kind, which is also why `where` and `sort` read stored values only |
@@ -660,7 +660,9 @@ explosion (`!`), a reroll (`r`) — are taken from the rest, so a client that th
 sends the extra dice too. The total is always the app's, computed from the faces with the formula's
 modifiers and arithmetic, never taken from the client. Faces that don't fit — a list per term
 missing or extra, a face the die doesn't have, too few or too many dice — are refused with
-`invalidRequest` saying which. The roll is logged marked as thrown by the client, and the answer
+`invalidRequest` saying which. A percentile term with [bonus or penalty dice](/reference/dice-expressions/#bonus-and-penalty-dice),
+`1d100b1`, takes one whole result per tens die, its own first — `[[44, 24]]` — all ending in the same
+digit, since they share the units die (100 ends in 0). The roll is logged marked as thrown by the client, and the answer
 carries `clientThrown: true`.
 
 **The answer.** A roll carries its dice as `dice`, one group per dice term in the formula's order:
@@ -670,10 +672,14 @@ carries `clientThrown: true`.
 `1d12[Hope]`, and `formula` the term without it. `detail` is the same dice as text, for people;
 don't read values out of it.
 
-When the game system reads an outcome from the labelled dice ([`dice.outcomes`](/system-development/config/#dice)),
+A formula with a [target](/reference/dice-expressions/#targets), `1d100 <= 65`, keeps it in
+`formula`, and the roll carries the number as `target: 65`.
+
+When the game system reads an outcome from the roll ([`dice.outcomes`](/system-development/config/#dice)),
 the roll carries it as `outcome: { id, label, color? }` — Daggerheart's
-`{ "id": "hope", "label": "With Hope", "color": "#e8b931" }`. Branch on `id`; `label` is localized
-text to show. A roll the system reads no outcome from has none.
+`{ "id": "hope", "label": "With Hope", "color": "#e8b931" }`, Call of Cthulhu's `{ "id": "hard", … }`.
+A roll with a target that no rule matches gets the app's own `success` or `failure`. Branch on `id`;
+`label` is localized text to show. A roll with neither has no outcome.
 
 Every client gets the logged roll as `messageCreated` too, the roller included, with `content`
 holding the roll and its `dice` — so a client with 3D dice can replay another client's throw to the

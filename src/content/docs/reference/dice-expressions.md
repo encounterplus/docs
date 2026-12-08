@@ -1,6 +1,6 @@
 ---
 title: Dice Expressions
-description: The full dice syntax Encounter+ understands — dice, arithmetic, and every modifier (kh, kl, dh, dl, r, ro, !, !o, cs, cf, df, sf).
+description: The full dice syntax Encounter+ understands — dice, arithmetic, every modifier (kh, kl, dh, dl, r, ro, !, !o, cs, cf, df, sf, b, p), labels and targets.
 ---
 
 Every roll in Encounter+ goes through the same parser, so the syntax on this page works wherever a
@@ -95,6 +95,8 @@ applies.
 | `cf[cmp]<n>` | Count failures | `cf1` | The result becomes the number of matching dice, counted as failures |
 | `df[cmp]<n>` | Deduct failures | `df1` | Sums the dice, then subtracts 1 from the total for each matching die |
 | `sf[cmp]<n>` | Subtract failures | `sf1` | Sums the dice, with each matching die subtracted instead of added |
+| `b[n]` | Bonus dice | `b1` | On one `d100` only: `n` extra tens dice, the lower result kept — see [Bonus and penalty dice](#bonus-and-penalty-dice) |
+| `p[n]` | Penalty dice | `p1` | On one `d100` only: `n` extra tens dice, the higher result kept |
 
 Discarded and rerolled dice are not thrown away in the display — they stay in the roll detail with a
 `☓` beside them, so you can see what the dice actually did.
@@ -134,6 +136,24 @@ A die group takes a single modifier. `4d6dl1kh2` is not stacked — parsing stop
 modifier and the rest of the expression is dropped. Combine dice in separate groups instead, or pick
 the one modifier that expresses what you want.
 :::
+
+### Bonus and penalty dice
+
+Call of Cthulhu's bonus and penalty dice add tens dice to a percentile roll. Every tens die is read
+with the same units die, and a bonus keeps the lowest result, a penalty the highest:
+
+```
+1d100b1    one bonus die — 44 or 24 keeps 24
+1d100b2    two bonus dice
+1d100p1    one penalty die — 21 or 41 keeps 41
+```
+
+A tens die of 00 with a units die of 0 is 100, the worst result, so a bonus die never keeps it over
+another reading. The detail lists every reading with the ones not kept marked `☓` — `(44☓, 24)`.
+`b` and `p` work only on a single `d100` (`1d100`, `d100`), take no comparison, and go up to 10
+dice; anything else makes the formula invalid rather than rolling a plain d100. One bonus die and
+one penalty die cancel out, which the game system's roll menu does for you (see
+[Dice](/system-development/config/#dice)).
 
 ## Advantage, disadvantage and criticals
 
@@ -195,6 +215,41 @@ In chat, brackets after a space are the roll's name, not a label, and only at th
 ```
 /roll 1d12[Hope] + 1d12[Fear] + 2 [Agility: check]
 ```
+
+## Targets
+
+A comparison after the whole formula gives the roll a target:
+
+```
+1d100 <= 65         Call of Cthulhu: roll under the skill
+1d20 + 5 >= 15      a check against a difficulty
+1d100b1 <= 65       a target with a bonus die
+4d10cs>=6 >= 3      three or more successes
+```
+
+The result is still the number rolled; the target decides whether the roll succeeded, and the roll
+log shows **Success** or **Failure** beside it. The comparisons are those of the
+[modifiers](#comparison-operators): `<=`, `>=`, `<`, `>` and `=`. A game system can read more from
+a target — Call of Cthulhu's *Hard* and *Extreme* successes, critical and fumble — through its
+[dice outcomes](/system-development/config/#dice), which then replace the plain success or failure.
+
+The target goes last, after a number, a closing bracket or a label. Right after a modifier's
+letters a comparison is the modifier's own, so `4d10cs>=6` counts successes and has no target,
+while `4d10cs>=6 >= 3` compares that count with 3. Spaces around the comparison are optional, and
+the formula writes it back as `1d100 <= 65`.
+
+A target travels with the formula, so it works wherever a formula does: roll links, chat and sheets.
+
+```markdown
+[Spot Hidden 65%](/roll/1d100<=65/Spot Hidden/check)
+```
+
+```
+/roll 1d100 <= 65 [Spot Hidden: check]
+```
+
+In a link the comparison can be written plainly, as above, or percent-encoded (`%3C%3D`); both read
+the same. Added terms from a roll menu go before the target, so it stays last.
 
 ## Limits and edge cases
 
