@@ -188,6 +188,10 @@ Tap a player to change their name or colour, or to manage their code:
   it on again.
 - **Delete Player** signs them out and removes them.
 
+Under **Characters**, the page lists what the player plays in the campaign you are playing — for a
+shared table, the whole party — or says they have no character yet. **Campaign Settings** below the
+list opens that campaign's settings, where characters are [given](#player-characters).
+
 Players belong to the app, not to a campaign, so the same player can play in several campaigns.
 
 ### Shared table
@@ -209,8 +213,9 @@ Adding a player gives them a code, not a character. Which character a player pla
 campaign, in the campaign's [party](/guides/campaigns-and-modules/#party):
 
 1. Add the player under **Settings → Remote Play → Access**, if you haven't yet.
-2. Open **Settings → Current Campaign → Campaign Settings** — or, for another campaign, the menu on
-   its detail screen → **Campaign Settings**.
+2. Open **Settings → Current Campaign → Campaign Settings** — or tap the player in **Access** and
+   then **Campaign Settings** under **Characters**; for another campaign, the menu on its detail
+   screen → **Campaign Settings**.
 3. Under **Party**, tap **Add Party Member** and pick the characters from the library, if they
    aren't there yet. Any entity can be a member, so a companion or sidekick can have a player too.
 4. Beside each member, open the menu showing **No Player** and pick the player who plays them. A
@@ -221,7 +226,8 @@ The menu appears once at least one player exists, and only beside a member that 
 library — a member whose entry was deleted can't be given a player. Shared tables aren't offered
 there: a [shared table](#shared-table) plays the whole party anyway.
 
-The choice takes effect as you save, also for players already connected. It belongs to that
+The choice takes effect as you save, also for players already connected. To check who plays what,
+tap a player in **Access**: their page lists their characters in the campaign being played. It belongs to that
 campaign only: a player plays nobody in a campaign where you haven't picked them, and a character
 deleted and imported again loses its player, so pick it once more.
 

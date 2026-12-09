@@ -84,13 +84,14 @@ running or not. For how it fits together, see
 | Section | What it holds |
 | --- | --- |
 | **Guests** | Guests watch and never change anything. Without a code anyone may watch (the default); **Turn On Guest Code** lets in only the people you give it to, with **New Code** and **Turn Off Guest Code** once it is on |
-| **Players** | A row per player and [shared table](/guides/remote-play/#shared-table) with its code; **Add Player** and **Add Shared Table** make one. Tap one to change its name or colour, copy its code, get a **New Code**, **Turn Off Sign-in**, or delete it |
+| **Players** | A row per player and [shared table](/guides/remote-play/#shared-table) with its code; **Add Player** and **Add Shared Table** make one. Tap one to change its name or colour, copy its code, get a **New Code**, **Turn Off Sign-in**, or delete it, and to see its characters in the campaign being played, with a link to **Campaign Settings** |
 | **Game Master** | A code that signs a device in with full control; off until you **Turn On GM Code** |
 | **API Keys** | Keys for tools and integrations, each read-only or read & write, for the REST API, the WebSocket and MCP alike; shown once when created, and revoked here |
 
 Adding a player doesn't give them a character: which character each player plays is picked per
 campaign, beside each party member in **Campaign Settings** — see
-[Player characters](/guides/remote-play/#player-characters).
+[Player characters](/guides/remote-play/#player-characters). A player's page shows what they play
+in the campaign being played, and links to its **Campaign Settings**.
 
 A new code, turning sign-in off, deleting a player and revoking a key all sign the affected devices
 out at once. Turning the guest code on closes browsers watching without one, which then ask for a

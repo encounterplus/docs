@@ -152,8 +152,9 @@ In text the app renders itself, dice expressions in ordinary prose are found aut
 The trap deals 2d10 piercing damage.
 ```
 
-and `2d10` is tappable — no markup at all. Attack bonuses like `+7` and `Recharge 5-6` are picked up
-the same way.
+and `2d10` is tappable — no markup at all. Attack bonuses like `+7` are picked up the same way, while
+a range like `5-6` or `01-50` is left alone. A formula has to stand as a word of its own, so `D12a`
+is not a roll.
 
 Under D&D 5E the app also guesses what kind of roll it is, which is what lets each kind carry its own
 dice theme: a leading `+` reads as an attack, anything with a `d20` as a check, and a formula
@@ -196,6 +197,9 @@ against. See [Dice & Roll Tables](/guides/dice/).
 Pages are written in Markdown too, and everything above works in them: formatting, links to your
 content, written rolls, and dice found in ordinary text. A page also understands a few things the
 rest of the app does not.
+
+On a page, dice found in text need a count: `1d20` and `2d6+3` are tappable, a bare `d20` is not, so
+location keys like *D1* or *D12* stay plain text. Write `[d20](roll)` to roll a bare die.
 
 ### Raw HTML
 
