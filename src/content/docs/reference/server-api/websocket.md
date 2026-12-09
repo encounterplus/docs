@@ -94,7 +94,9 @@ connection that never signs in is a guest's: it watches, or — while guests nee
 gets nothing but answers until it signs in.
 
 A signed-in connection is named by its account: its messages and rolls carry the player's name and
-colour, whatever it sends in `clientUpdated` or a message.
+colour, whatever it sends in `clientUpdated` or a message. A connection with full control — the GM,
+an API key with `write` — may name the sender of a `createMessage` in its `source`; without one, the
+message carries the account's or key's name.
 
 When the credential behind a connection is gone — the player got a new code, their sign-in was
 turned off, they were deleted, the key was revoked — the app closes the connection with code

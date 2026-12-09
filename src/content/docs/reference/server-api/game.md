@@ -226,8 +226,14 @@ comes back in the response.
 
 ```bash
 curl -X POST http://192.168.1.42:8080/api/messages \
+  -H 'Authorization: Bearer <api-key>' \
   -H 'Content-Type: application/json' \
-  -d '{"text": "The door creaks open."}'
+  -d '{"source": "Narrator", "content": "The door creaks open."}'
 ```
+
+Posting needs `write`. `source` is who the message is from: send it to name the sender, or leave it
+out and the message carries the API key's name (the GM's, for a GM sign-in). `creature`, who the
+message speaks for, is always yours to set. A player never names the sender: their messages carry
+their own name, over this route and the WebSocket alike.
 
 A `400` means the body did not parse as a message.
