@@ -94,6 +94,22 @@ By default it does not roll for player characters — you type their numbers in.
 - **previous** goes back.
 - The current turn is highlighted, and rounds count up on their own.
 
+### Drawing initiative cards
+
+Some game systems draw initiative instead of rolling it. If yours draws cards, tapping a combatant's
+initiative opens the deck: pick the card a player drew from a real deck, or tap **Draw** to let the
+app draw one. Cards that are taken are dimmed and show who holds them. You can still take a card the
+app drew, and its holder draws another; a card entered for a player stays with them.
+
+1. Enter the players' cards.
+2. Tap **start** and choose **Roll Initiative**. The app draws for everyone else, from the cards
+   that are left.
+
+When the system draws again every round, **next** after the last turn starts the new round and takes
+all cards back. Nobody acts yet: enter the players' new cards, then tap **next** again. The app
+draws the rest and the first combatant acts. If the app draws for everyone, the new round starts
+right away.
+
 ### Hit points
 
 Tap a combatant's hit points to open the damage input. Type a number and it is subtracted.

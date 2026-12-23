@@ -153,7 +153,7 @@ The web client's state, the combat being played, combatants, messages. [More](/r
 | `GET /api/system` | The loaded game system — [more](/reference/server-api/game/#get-apisystem) |
 | `GET /api/clients` | The connected web clients — [more](/reference/server-api/game/#get-apiclients) |
 | `GET /api/game` | The combat being played — [more](/reference/server-api/game/#get-apigame) |
-| `POST /api/game/combatants` | Adds an entity to it — [more](/reference/server-api/game/#post-apigamecombatants) |
+| `POST /api/game/combatants` | Adds an entity or a map token to it — [more](/reference/server-api/game/#post-apigamecombatants) |
 | `POST /api/game/{start\|stop\|next\|previous\|roll-initiative}` | Runs it — [more](/reference/server-api/game/#running-the-combat) |
 | `POST /api/game/end-turn` | Ends one combatant's turn, a player's own included — [more](/reference/server-api/game/#post-apigameend-turn) |
 | `/api/combatants/{id}` | One combatant — [more](/reference/server-api/game/#combatants) |

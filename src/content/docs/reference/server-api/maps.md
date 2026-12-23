@@ -44,7 +44,7 @@ effects, walls and drawings inline.
   the `ETag` you read: the map's version covers its tokens, so a token moved in the meantime makes
   the write `412` rather than moving it back. For a single object during play, use its own
   address ([Map objects](#map-objects)).
-- Some fields are the server's, sent and never written: a token's `combatant` (its own address,
+- Some fields are the server's, sent and never written: a token's `combatantId` (its combatant, at its own address,
   [Combatants](/reference/server-api/game/#combatants)) and `controlledBy`, an area effect's `source` (the id of the
   token it comes from), an area effect's and a measurement's `createdBy` (the player who placed it from the web
   client, [The map](/reference/server-api/websocket/#the-map)), and the map's `fog`, `canvas`, `snapshot` and `version`. A token's `image`, `entityId`, `player` and `path` and a
@@ -76,10 +76,15 @@ There is no list of every map's objects: `GET /api/tokens` is a `404`. An object
 The body is the object as the map's body carries it inline, and the same rules apply:
 
 - The path's `id` is the object's; a new object always gets a new one.
-- The server's fields are kept: a token's `combatant` and `controlledBy`, an area effect's
+- The server's fields are kept: a token's `combatantId` and `controlledBy`, an area effect's
   `source`. Read-only views — a token's `image`, `entityId`, `player`, `path`, `trackingId`, a
   light's `sight` — are ignored.
 - A token's combatant follows its `label`, `role` and `hidden`.
+- `combatantId` names the token's [combatant](/reference/server-api/game/#combatants), in combat or
+  not. A new token of a character — an entity of a standalone type — shows the character's
+  combatant at once, as placing one in the app does, and takes its label. Any other token goes into
+  combat with [`POST /api/game/combatants { tokenId }`](/reference/server-api/game/#post-apigamecombatants).
+  A token in a map created with its tokens (`POST /api/maps`) is never linked: add it afterwards.
 - A tile's `light` is part of the tile, not a light of the map: it has no address of its own.
 - A token's, tile's or area effect's `asset` is its own copy, edited inline. `assetId` takes an
   asset of a module, campaign or the library and copies it in, file included, as picking it in the
@@ -89,6 +94,36 @@ The body is the object as the map's body carries it inline, and the same rules a
 
 Lists answer `{ entries, total }` of whole objects in the map's order, narrowed by `ids` and paged
 by `offset` and `limit`; `search`, `where`, `sort`, `keys` and `parentId` are `400`.
+
+### Placing tokens
+
+A new token whose `reference` names an entity starts as dropping that entity on the map in the app
+does: its name, role and size (a Large creature covers 2 × 2 cells), the app's token style and its
+*Hidden by Default* combat setting, and a character's vision. The body goes over that, so
+`{ "reference": "/monster/ogre", "x": 700, "y": 700 }` is a whole token. `reference` is the
+`reference` of the entity's list entry, or `/entity/{id}` for any entity by its id. A reference that
+names nothing is kept, and the token starts blank. Only `POST /api/maps/{id}/tokens` does this; a
+token added inside a map body starts from what the body sends.
+
+`x` and `y` are the token's centre, in the map's pixels. On a square grid of `gridSize` pixels,
+moved by `gridOffsetX` and `gridOffsetY`, a token of `width` × `height` cells whose top-left cell is
+column `c`, row `r` (both from 0) is at
+
+```
+x = gridOffsetX + gridSize × (c + width / 2)
+y = gridOffsetY + gridSize × (r + height / 2)
+```
+
+so a 1 × 1 token sits at the middle of its cell, and a 2 × 2 one on the corner its four cells share.
+Read `gridSize` and the offsets from the [map](#maps); `GET /api/game` names the map open on the
+game screen as `mapId`.
+
+A GM names places, not cells — "in the guard room", "by the door", "next to Thorin". The map's
+markers are its named places: `GET /api/maps/{id}/markers` lists them, each with a `name`, `label`
+and `descr` for the spot at its `x` and `y`, and often a `reference` to the room's page in the
+module. A keyed map with a marker per room turns "three goblins in the guard room" into cells around
+that marker; a place relative to a creature is that token's position. Choose cells no other token
+covers and no wall crosses (`walls` in the map body, each a line of `x`, `y` points).
 
 For moving a token during play, prefer the `tokenMoved` WebSocket event — it animates on every
 connected display and respects the host's remote-interaction setting, where a `PATCH` does not.

@@ -384,6 +384,11 @@ if (axe) {
 const several = await EP.pick({ entity: 'Item', multiple: true })
 ```
 
+When the entry links to others in a list its schema marks with
+[`copyFrom`](/system-development/schemas/#links-that-are-filled-in), such as the spells an item
+grants, the copy has them filled in. An `insert` into a marked list fills in the item the same way,
+so `{ name, reference }` is enough to add one.
+
 `entity` is the kind as your definitions name it, and includes the kinds extending it. In the app,
 `EP.pick` shows the app's library list. In a browser it needs `ep-ui.js` or your own picker; see
 [Optional scripts](#optional-scripts).
@@ -456,7 +461,8 @@ A link to `/roll/<dice>/<name>` rolls, and is the simplest way:
 
 Encode the formula, since `+` and spaces must survive the address. Text the app rendered from
 Markdown already has such links. The optional last part is the roll's type: `attack`, `damage`,
-`heal`, `check` or `save`. Long-pressing a link in the app opens the roller's menu.
+`heal`, `check` or `save`. With `ep-ui.js`, a right-click or a long press on a link opens its menu
+(see [Roll menus](#roll-menus)).
 
 When the sheet needs the result, call `EP.roll`:
 
@@ -483,8 +489,21 @@ const roll = await EP.roll(`1d100 <= ${skill}`, { label: 'Spot Hidden', type: 'c
 // else 'success' or 'failure'
 ```
 
-It rejects when the formula can't be rolled, and the roll reaches the shared log unless it is
-private. In the app, the dice roller shows the roll and `roll` is the first result to finish;
+The system's [own dice](/system-development/config/#dice-types) roll the same way, written by id,
+and the roll counts the symbols their sides show as `roll.symbols`; each group says which die it is
+and each die which side it landed on (see [Rolling dice](/reference/server-api/websocket/#rolling-dice)):
+
+```js
+const roll = await EP.roll('2dA + 1dP', { label: 'Pilot' })
+// roll.symbols { success: 2, advantage: 1 }; roll.dice[0].die 'A', roll.dice[0].rolls[0].side 7
+```
+
+`ep-ui.js` shows the symbols in its banner, and the log shows them after the result.
+
+It rejects when the formula has nothing to roll at its start. Text after what the app can read is
+ignored, as in roll links: `roll.formula` is what was rolled, written back as it was read, so a
+sheet that builds formulas can compare it with what it sent. The roll reaches the shared log unless
+it is private. In the app, the dice roller shows the roll and `roll` is the first result to finish;
 rolling again in the same roller is the user's own. It is `null` when the user closed the roller
 first, or something else was already showing. So a sheet always needs a way forward without a
 result. In a browser the app rolls without showing anything on its screen, and the result goes to
@@ -493,6 +512,25 @@ result. In a browser the app rolls without showing anything on its screen, and t
 `mode: 'private'` (or `'public'`) overrides the app's roll mode in the app; a browser's rolls are
 always public for now. In the app the roll is for the entity the view shows, as its combatant is
 named when it has one.
+
+#### 3D dice in a browser
+
+In a browser, `EP.roll` throws the roll's dice across the screen and resolves once they have
+landed, so a sheet that shows the result shows it after the dice:
+
+- **In the web client's windows**, the sheet hands the roll to the web client, which throws the
+  dice over the whole client, as its own rolls are thrown, in the player's material and colour. The
+  roll joins the web client's log once they land, so `onRoll` isn't called and `ep-ui.js` shows no
+  banner. When the player chose to see no dice, the banner shows as before.
+- **In a tab of its own**, add `/_app/js/ep-dice.js` after `ep.js`, and the sheet throws the dice
+  itself, then calls `onRoll`. It uses the material and colour the web client keeps for the app's
+  address, else solid grey; a signed-in player's colour comes first. Without the script no dice
+  show.
+
+The dice land on what the app rolled: they only show the result, never decide it. The system's own
+dice are drawn as its [`dice.types`](/system-development/config/#dice-types) say, labels and
+images. A roll of dice with no shape (`1d7`), or of more than 40 dice, shows only its result. A sheet whose `roller` threw
+its own dice throws none again, and `EP.configure({ dice: false })` throws none at all.
 
 #### Roll menus
 
@@ -582,7 +620,12 @@ const roll = await EP.roll('2d20kh1 + 1d6', { label: 'Longsword', type: 'attack'
 
 The roller gives one list of faces per dice term, in the formula's order, each holding every die
 thrown for that term in the order thrown — including the extra dice of an explosion (`!`) or a
-reroll (`r`), which the app takes from the end of the term's list. The app checks the faces,
+reroll (`r`), which the app takes from the end of the term's list. A term of the system's
+[own dice](/system-development/config/#dice-types) gives the sides its dice landed on, `1…N` in the
+order the system lists them, never their values; a percentile term with
+[bonus or penalty dice](/reference/dice-expressions/#bonus-and-penalty-dice), `1d100b1`, gives one
+whole result per tens die, its own first (see [Rolling dice](/reference/server-api/websocket/#rolling-dice)).
+The app checks the faces,
 computes the result with the formula's modifiers, logs it marked as the client's dice, and
 `EP.roll` resolves with it, `clientThrown: true`. Faces that don't fit the formula reject. A roller
 that returns `null` resolves `EP.roll` with `null` and sends nothing. This works the same in the app
@@ -591,8 +634,9 @@ and in a browser.
 `dice` has one group per dice term, in the formula's order, so `1d12+1d12` keeps the two dice apart
 where `2d12` would add them up. Each group is `{ formula, faces, result, rolls }`, and `rolls` holds
 every die thrown as `{ value }`, with `dropped: true` on one that doesn't count: the lower die of
-`2d20kh1`, a reroll, a failure. `detail` is the roll as text, for showing; don't read values out of
-it.
+`2d20kh1`, a reroll, a failure. A group with dice to draw also has `thrown`, the dice for a 3D
+renderer (see [Rolling dice](/reference/server-api/websocket/#rolling-dice) in the protocol).
+`detail` is the roll as text, for showing; don't read values out of it.
 
 ### Text
 
@@ -686,6 +730,14 @@ server, starting with a single `/`. Once the page has loaded it may post
 web client needs when it can't measure the page itself, being served from elsewhere than the app.
 The web client takes these only from its own window's page, on the app's origin.
 
+A web client that throws dice says so in its host message, `dice: true`. A page can then hand it a
+roll the app answered, `{ type: 'encounterplus:dice', version: 1, id, roll, messageId? }`: `id` is
+the page's own, `roll` is `diceRolled`'s roll and `messageId` its message, which the web client
+holds back from its log until the dice land. It answers `{ type: 'encounterplus:diceLanded',
+version: 1, id, animated }` once they have, `animated` being `false` when it showed none — then
+the page shows the result itself. A host message without `dice: true` comes from a web client that
+throws no dice: show the result in the page.
+
 In a browser, the page it opens is signed in by the browser's
 [page-load cookie](/reference/server-api/authentication/#page-loads), also inside the web client's dialog: an
 entry the person may not see — hidden from players — is a Not Found page, the same as one that
@@ -699,6 +751,7 @@ doesn't exist. Inside a web client served from elsewhere than the app, pages ope
 | --- | --- |
 | `/_app/js/ep-ui.js` | The dialog for `EP.confirm`, in the app and in a browser; and for browsers, the search dialog for `EP.pick` (over `EP.query`, each entry with its `detail` line) and a banner with each `EP.roll` result, where the app's own UI is used in the app. All in one style; see [Colours](#colours) below |
 | `/_app/js/ep-schema.js` | The app's write checks in the page. See below |
+| `/_app/js/ep-dice.js` | 3D dice for a sheet opened in a tab of its own; in the web client's windows the client throws them. See [3D dice in a browser](#3d-dice-in-a-browser). About 170 KB compressed, so add it only if the sheet rolls |
 
 To use your own look instead of `ep-ui.js`, pass your own functions:
 
@@ -971,7 +1024,7 @@ The same sheet runs in both, with a few differences:
 | Connection | The web view | A web socket to the app, which reconnects by itself |
 | `EP.pick` | The app's library list | `ep-ui.js`, or your `picker` |
 | `EP.confirm` | `ep-ui.js`, your `confirmer`, or the app's alert | `ep-ui.js`, your `confirmer`, or the browser's `confirm` |
-| `EP.roll` | The dice roller; can resolve `null` | Rolled by the app without showing anything, logged under the browser's name; shown by `ep-ui.js` or your `onRoll` |
+| `EP.roll` | The dice roller; can resolve `null` | Rolled by the app without showing anything, logged under the browser's name; 3D dice thrown by the web client or `ep-dice.js`, then the result shown by `ep-ui.js` or your `onRoll` |
 | `EP.roll` with a `roller` | Your dice; the app computes the result | The same |
 | `EP.query` | The same | The same |
 | A link to a reference | The app's card over the sheet | A floating window in the web client; a tab of its own follows it |

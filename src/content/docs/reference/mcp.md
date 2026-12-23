@@ -73,7 +73,7 @@ The connection is plain HTTP on your network: the key crosses it unencrypted, as
 | `describe` | Read | The game system and its collections; with `collection`, that collection's data schema |
 | `list` | Read | A page of a collection, `{ entries, total }`, as summaries |
 | `get` | Read | One item, whole |
-| `get_game` | Read | The combat being played: round, turn, combatants, game resources |
+| `get_game` | Read | The combat being played: round, turn, combatants, game resources, and `mapId`, the map open on the game screen |
 | `get_contents` | Read | A module's, a campaign's or the library's whole tree, [as `contents` answers it](/reference/server-api/content/#contents) |
 | `create` | Write | Creates an item; in `combatants`, adds an entity to the combat |
 | `update` | Write | Changes an item with a JSON merge patch |
@@ -99,7 +99,8 @@ objects, the `mapId` of their map, which they need. The arguments and the result
   dates…) are ignored, so a copy is a `get` and a `create`.
 - `update` takes a `patch`: objects merge key by key, `null` removes a key, arrays replace —
   [`PATCH`](/reference/server-api/content/#patch-apicollectionid).
-- `create` in `combatants` takes `{ "entityId": …, … }`, as
+- `create` in `combatants` takes `{ "entityId": …, … }` or `{ "tokenId": …, … }` — a token on a
+  map, which is linked to its combatant — as
   [`POST /api/game/combatants`](/reference/server-api/game/#post-apigamecombatants).
 
 Files — a module's or campaign's image and banner, a map's background, an asset's artwork, a token's, tile's or area effect's own artwork,
@@ -125,6 +126,17 @@ An entity's `data` is checked against its type's [model schema](/system-developm
 when the system declares one, and a combatant's `data` holds its ranges only — see
 [Combatants](/reference/server-api/game/#combatants). A refusal comes back as a tool error saying why,
 so the model can correct itself and try again.
+
+### Placing creatures on a map
+
+Ask in your own words — "put three skeletons in the crypt", "an ogre next to Thorin". The agent
+finds the map being played through `get_game`'s `mapId`, and places a creature by its entity:
+the token takes its name, size and role, as dropping it in the app does
+([Placing tokens](/reference/server-api/maps/#placing-tokens)). To find "the crypt" it looks for a
+[marker](/reference/server-api/maps/#map-objects) of that name, so a map with a named marker per
+room — as keyed module maps often have — is the one it places on reliably. A place nothing marks
+it can only guess from the walls. Tokens go into combat later with `create` in `combatants`,
+`{ "tokenId": … }`.
 
 ## Protocol
 

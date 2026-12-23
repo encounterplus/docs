@@ -229,9 +229,158 @@ Three things to note:
   that an author can override by filling the field in.
 
 A transform also has `references` (key paths whose entity references are resolved and inlined
-before attributes are computed, so a character's class data is readable) and `modifiers` (key
-paths from which global modifiers are gathered and applied). Transforms follow the same
-`extends` fallback as views: an NPC with no transform of its own uses the Monster one.
+before attributes are computed, so a character's class data is readable) and `modifiers` (where
+global modifiers are gathered from, see below). Transforms follow the same `extends` fallback as
+views: an NPC with no transform of its own uses the Monster one.
+
+### Gathering modifiers
+
+Each entry in `modifiers` names a list in the entity's data, or a single object, whose items carry
+`modifiers` of their own. Those with `"scope": "global"` are collected before `attributes` are
+computed and apply to the whole entity: a ring's +1 to armor class, a species' speed. An entry is a
+plain key path, or an object that also says which items count:
+
+```json
+"modifiers": [
+  "data.classes.features",
+  "data.species",
+  { "attribute": "data.items", "filter": "equipped != false and (attunement != true or attuned == true)" },
+  "data.feats"
+]
+```
+
+With a plain key path, an item counts unless its `enabled` or `equipped` is `false`. A `filter`
+replaces that check, so your system decides what "active" means. It is a predicate tested against
+each item, in the syntax a [`query`](/system-development/templates/#query) filter uses, and `$` key
+paths read the entity's context: `level <= $data.level`. A key that an item doesn't have reads as
+nothing, so `equipped != false` holds for an item without `equipped`. A modifier whose own
+`enabled` is `false` is skipped either way. A filter that isn't a valid predicate fails the
+transform when the system loads: nothing is computed, and the context carries the error as
+`data.error`.
+
+The filter runs before `attributes`, so it can't read values the transform computes. Test what
+the item stores.
+
+For items in a list inside another, `"parents": true` lets the filter read what holds each item, as
+it does for [an attribute](#gathering-across-lists), and `variables` names values of the item for
+its modifiers to use. Here a class feature counts once its class has reached the feature's level,
+and its modifiers read that class's level as `@classLevel`:
+
+```json
+{
+  "attribute": "data.classes.features",
+  "parents": true,
+  "filter": "level == nil or level <= parent.level",
+  "variables": { "classLevel": "parent.level" }
+}
+```
+
+### How modifiers apply
+
+A modifier changes the value at its `attribute`: `{ "mode": "add", "attribute": "data.ac",
+"value": "1", "scope": "global" }`. When several change the same value, their mode decides the
+order, not where they come from:
+
+| Order | Mode | What it does |
+|---|---|---|
+| 1 | `add` | A bonus or a penalty, added to the number. With no number there, it sets one. Text is added to a list instead (see below). |
+| 2 | `multiply` | Multiplies the number, bonuses included. A whole number is rounded down. |
+| 3 | `downgrade` | At most: lowers a higher value. |
+| 4 | `upgrade` | At least: raises a lower value. Of several, the highest counts. |
+| 5 | `override` | Exactly: the final value, over every other modifier. Also sets text and booleans. |
+
+A Strength of 18 with a belt that makes it at least 21 and a blessing of +1 is 21, in whatever order
+the two are gathered. Don't use `override` for a base value: bonuses no longer count on top of it.
+
+`downgrade` and `upgrade` compare numbers, or the proficiency levels `half`, `proficient` and
+`expertise`; having none is the lowest.
+
+A `value` is a number, text, or a formula of the entity's data, `10 + @data.abilities.dex.modifier`,
+whose result is rounded down. A path that finds nothing is 0. A modifier that can't be applied, such
+as a number added to text, is logged and changes nothing.
+
+`add` with text puts it in a list: a resistance or a language granted by a feature,
+`{ "mode": "add", "attribute": "data.damageResistances", "value": "poison" }`. The text is added once,
+after what the list already holds; with nothing there, the list is made. Text is never added to text
+or to a number.
+
+A formula reads the value as it stands when the modifier is applied, bonuses before it included. That
+is how to write a cap: "+1, to a maximum of 30" is
+`min(1, max(0, 30 - @data.abilities.str.value))`.
+
+Modifiers have no conditions yet. A feature that counts only sometimes ("while you aren't wearing
+armor") can get a plain modifier for the usual case, with the condition left in its text; the player
+corrects the exception with an override or a modifier of their own.
+
+By default all of this happens after `attributes` are computed. To apply modifiers earlier, so later
+attributes use the result, list their targets in a group's own `modifiers`; those are applied before
+the group's keys. A target is the start of a path, or a pattern after `r/`:
+
+```json
+{
+  "modifiers": ["r/^data\\.ac$"],
+  "data.ac": "#{% if overrides.ac != nil %}{{overrides.ac}}{% else %}{{data.ac}}{% endif %}"
+}
+```
+
+The mode order holds within one group. Here the player's own value, kept in `overrides.ac` by an
+earlier group, is laid over the result, so it beats every modifier.
+
+### Gathering across lists
+
+An attribute that reads a key path through lists, such as `data.classes.features.actions`, gets
+every action of every feature of every class as one list. By default each element's `path` and
+`keyPath` are only its position in that flattened list, which a sheet can't write to. Add
+`"parents": true` to keep where each element really is and what holds it:
+
+```json
+"sheet.classActions": {
+  "attribute": "data.classes.features.actions",
+  "parents": true,
+  "map": { "source": "{{self.parent.parent.name}}: {{self.parent.name}}" },
+  "filter": "parent.level <= parent.parent.level"
+}
+```
+
+Each element then has:
+
+- `path`, its address as a sheet writes it, `data.classes[aB3x].features[2].actions[0]`: a list
+  item by its `id` where it has one, by position otherwise.
+- `keyPath`, the same with positions only, `data.classes.0.features.2.actions.0`.
+- `parent`, the nearest object above it, here the feature, which has its own `path`, `keyPath`
+  and `parent` (the class), and so on up to, but not including, `data`. Objects reached by a key count too: in
+  `data.species.traits.actions`, an action's parent is the trait and the trait's parent is the
+  species.
+
+`map` templates (`{{self.parent.name}}`) and `filter` predicates (`parent.parent.level`) can read
+`parent`. Once they have run, `parent` is removed, so the gathered list doesn't carry a copy of
+every class with it. Copy what you need in the `map`. A `merge` of the list keeps each element's
+`path` and `keyPath`. A key path through no list is read as it is without the option, and an
+item's own `parent` key is replaced while the option runs.
+
+### Texts as HTML
+
+A [sheet](/system-development/sheets/) shows long texts as HTML, but they are stored as Markdown.
+`html` names the fields to convert:
+
+```json
+"sheet.items": { "attribute": "data.items", "html": ["descr"] }
+```
+
+Each field is replaced by its HTML, under its name with `HTML` added: `descr` becomes `descrHTML`.
+The Markdown isn't kept, because a sheet already has it in the entity's model, and long texts sent
+twice make up much of a big character. Dice links and images come out as with the
+[`md`](/system-development/templates/) filter. A blank or missing text gets no HTML.
+
+`html` works on a list or on a single object, and runs after `map` and `filter`, so it converts what
+`map` wrote, and only the elements `filter` kept. It takes the element's own fields, not nested ones
+such as `options.text`.
+
+Use it for lists made for a sheet. Where a template also reads the Markdown, add the HTML beside it
+in the `map` instead: `"descrHTML": "{{self.descr|md}}"`.
+
+An app version without this option ignores it, and the sheet gets no HTML. Set your system's
+`compatibility.minimum` to a version that has it.
 
 Because everything a transform computes is present on the context, views, list subtitles and
 combatant details all read the same values.

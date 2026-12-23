@@ -38,6 +38,34 @@ d20        one twenty-sided die
 
 Any number of faces works, not just the physical dice — `d7`, `d3` and `d1000` are all valid.
 
+### A system's own dice
+
+Where the number of faces goes, a die the game system declares is written by its id:
+
+```
+4dF          four Fate dice: −, −, blank, blank, +, +
+2dA + 1dP    two of the system's A dice and one P
+3dAkh2       three A dice, the two highest kept
+```
+
+`F`, the Fate die, is built in: its sides count −1, −1, 0, 0, +1 and +1, so `4dF` gives −4 to +4.
+Every other id comes from the system, which says what each side shows and counts for (see
+[Dice types](/system-development/config/#dice-types)). Ids are letters only and matched without
+regard to case, `4df` being `4dF`; a formula with an id the system doesn't have, `4dZ`, is
+[invalid](#limits-and-edge-cases).
+
+Such a die lands on one of its sides, and the side's value is what the roll adds up: a side
+without one counts 0. The roll's detail shows what the sides show, `(−, 0, +, +)`, and the log adds
+any symbols the system's dice carry, `failure 1 · success 2`. [Modifiers](#modifiers) compare the
+values, so `kh`, `r` and `cs` work as on numbered dice; `!` without a comparison explodes on the
+sides the system marks, or else on the highest value.
+
+In the app's dice roller, a system's own dice shaped `d6`, `d8`, `d10`, `d12` or `d20` are thrown
+in 3D, drawn as the system says. Those shaped `d2` or `d4` are rolled by the random generator there,
+while the roll's other dice are still thrown; numbered `d2`, `d3` and `d4` dice are thrown as usual,
+a `d2` there as a six-sided die numbered 1, 2 three times round. In a browser every shape is thrown
+in 3D, a `d2` as a coin.
+
 ### The bare modifier shorthand
 
 An expression that is *only* a signed number is read as a d20 roll with that modifier — the common
@@ -161,7 +189,7 @@ The roller can upgrade an expression rather than making you rewrite it:
 
 | Upgrade | Effect |
 | --- | --- |
-| **Advantage** | Every `d20` in the expression becomes `2d20kh1`; other dice are untouched |
+| **Advantage** | Every `d20` in the expression becomes `2d20kh1`; other dice, a system's own 20-sided dice too, are untouched |
 | **Disadvantage** | Every `d20` becomes `2d20kl1` |
 | **Critical** | Every die's count is doubled — `2d6+3` becomes `4d6+3` |
 
@@ -262,8 +290,11 @@ the same. Added terms from a roll menu go before the target, so it stays last.
 - **Automatic detection in text is narrower than the parser.** Prose is scanned for the plain
   `2d6+3` shape only, so an expression with `!`, `r`, `cs` or brackets in it has to be written as an
   explicit [`(roll)` link](/guides/writing-content/#writing-a-roll-yourself) to become tappable.
-- **An unparseable expression** produces no roll at all rather than a partial one — in chat it comes
-  back as *Invalid expression*.
+- **Text the parser can't read ends the formula.** It rolls what it read from the start and ignores
+  the rest, so `2d6+3 fire` rolls `2d6 + 3`, and `4d6dl1kh2` rolls `4d6dl1` (see
+  [One modifier per die](#examples)). The roll's formula is written back as it was read, so the log
+  shows what was actually rolled. Only an expression with nothing readable at its start produces no
+  roll — in chat it comes back as *Invalid expression*.
 
 ## Where to go next
 

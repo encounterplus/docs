@@ -167,6 +167,25 @@ To hand a measurement or an area effect to a player — or take one back — ope
 pick them under **Players → Created By**; **GM** keeps it yours. Deleting a player hands what they
 placed back to you.
 
+### Rolling dice
+
+Players roll in the message log: type `/roll` and a formula, such as `/roll 1d20+5 [Dagger: attack]`,
+or tap the dice under the box to build one. The app rolls, as it rolls everything, and the web
+client throws 3D dice across the screen that land on what was rolled. The roll joins the log once
+they have landed, so the result isn't read before it is seen.
+
+Each browser chooses under **Settings → 3D Dice**:
+
+- **Whose dice roll across its screen:** *None*, *Mine only* (the default), *Mine and the GM's* (the
+  default in TV mode) or *Everyone's*. The GM's dice are the rolls you make in the app.
+- **What the player's own dice are made of:** *Solid*, *Gloss*, *Steel*, *Crystal*, *Marble* or
+  *Galaxy*, in the player's colour. Other players' dice show in their colour, in this browser's
+  material; yours are solid, in the colour the log marks your messages with. Dice the game system
+  colours, such as Daggerheart's Hope and Fear, keep their colour.
+
+A roll of more than 40 dice, or of dice with no shape (a d7), shows only its result. Players' dice
+never appear on your screen or on the external display.
+
 ## Access
 
 **Settings → Remote Play → Access.**

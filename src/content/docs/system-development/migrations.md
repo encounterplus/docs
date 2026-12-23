@@ -53,13 +53,68 @@ Only a defined set of fields is written back: `data`, `name`, `slug`, `type`, an
 only if the new value names a type the system actually defines. Everything else on the entity is
 left alone, so a migration cannot damage images, tags, sources or combat state.
 
+## Looking up library entries
+
+A migration sees one entity at a time. When it needs another one — typically to turn references
+into copies that hold their own values — it calls **`lookupEntity(reference)`**:
+
+```js
+function migrate(entity, migration) {
+  if (entity.kind !== "Character") return null
+
+  var changed = false
+  for (var item of entity.data.items || []) {
+    if (!item.reference) continue
+    var entry = lookupEntity(item.reference)
+    if (!entry) continue
+
+    // fill in only what the copy lacks, so values the user edited are kept
+    if (item.weight === undefined && entry.data.weight !== undefined) {
+      item.weight = entry.data.weight
+      changed = true
+    }
+    if (item.modifiers === undefined && entry.modifiers) {
+      item.modifiers = entry.modifiers
+      changed = true
+    }
+  }
+  return changed ? entity : null
+}
+```
+
+- **`reference`** is an address as copies store it: `/item/rope`, `/item/rope/phb`,
+  `/entity/<id>`.
+- **It returns the entry as stored** — the same JSON forms copy from when the user picks an entry:
+  `id`, `name`, `kind`, `type`, `descr`, `modifiers`, `tags`, `sources`, `systemVersion`, `data`
+  and the rest, plus `kinds` (the entry's kind and the kinds it is a kind of, nearest first) and
+  `reference` (its own address). Never the rendered view: values your transforms compute are not
+  in it, because a copy is the input the holder's transform runs over. Links in lists marked with
+  [`copyFrom`](/system-development/schemas/#links-that-are-filled-in) are filled in, as in every
+  copy.
+- **It returns `null`** when the reference finds nothing, or finds an entry of another system. The
+  migration screen lists such references when it finishes, with the entities that asked for them.
+- **It throws** when the system being migrated is not the loaded one, since references resolve
+  through the loaded system. An uncaught throw fails the version, which is what you want: a
+  migration that only fills in missing values would otherwise fill in nothing and still move every
+  entity past its version.
+- **Entries are read as they are at that moment.** Library entries are migrated in the same pass,
+  so within one version an entry may or may not have been through your `migrate` yet. Check
+  `entry.systemVersion` if it matters, or do not depend on what this version changes in the
+  entries you look up.
+
+`lookupEntity` is new in the app; on an older app it is undefined and the migration fails. Set
+[`compatibility.minimum`](/system-development/packaging/#compatibility) to the first app version
+that has it, so older apps are never offered the release.
+
 ## How it runs
 
-The user starts it from the system's screen when the app notices a version gap. Then:
+The user starts it: when the app notices a version gap it offers the migration at the end of the
+system's update, once any content installed with it is in place, and on the system's screen. Then:
 
 1. Migration files are sorted by version and applied in ascending order.
 2. For each version, entities whose `systemVersion` is **older** than that version are processed;
-   entities already at or past it are skipped.
+   entities already at or past it are skipped, and so are entities without a readable version. A
+   leading `v` (`v0.9.13`) is ignored.
 3. Before each version runs, the system's content is **backed up** to
    `backup/migration-<version>-<timestamp>/` inside the system folder.
 4. Each migrated entity's `systemVersion` is set to the version just applied.

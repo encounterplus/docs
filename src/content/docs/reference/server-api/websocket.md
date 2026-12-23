@@ -631,7 +631,7 @@ views:
 
 | Field | Notes |
 | --- | --- |
-| `formula` | Required. A formula that can't be rolled is refused with `invalidRequest` |
+| `formula` | Required. A formula with nothing to roll at its start is refused with `invalidRequest`. Text after what the app can read is ignored, as everywhere a formula is accepted ([Limits](/reference/dice-expressions/#limits-and-edge-cases)): the answer's `roll.formula` is what was rolled, written back as it was read (`2d6 + 3` for `2d6+3 fire`), so compare it with what you sent to catch a typo |
 | `label` | The roll's name, as the log shows it |
 | `type` | `attack`, `damage`, `heal`, `check` or `save`; an unknown type is left out |
 | `mode` | `public` or `private`. In the app's web views it overrides the app's roll mode setting, which applies when it is left out; a socket's rolls are always public for now |
@@ -664,15 +664,83 @@ modifiers and arithmetic, never taken from the client. Faces that don't fit — 
 missing or extra, a face the die doesn't have, too few or too many dice — are refused with
 `invalidRequest` saying which. A percentile term with [bonus or penalty dice](/reference/dice-expressions/#bonus-and-penalty-dice),
 `1d100b1`, takes one whole result per tens die, its own first — `[[44, 24]]` — all ending in the same
-digit, since they share the units die (100 ends in 0). The roll is logged marked as thrown by the client, and the answer
+digit, since they share the units die (100 ends in 0). A term of the system's
+[own dice](/reference/dice-expressions/#a-systems-own-dice), `4dF`, takes the sides they landed on,
+`1…N` in the order the system lists them (`[[1, 3, 5, 6]]`), never their values. The roll is logged marked as thrown by the client, and the answer
 carries `clientThrown: true`.
 
 **The answer.** A roll carries its dice as `dice`, one group per dice term in the formula's order:
 `{ formula, label?, faces, result, rolls }`, with every die thrown in `rolls` as `{ value }` and
 `dropped: true` on one that doesn't count — kept out by `kh` or `kl`, rerolled, or a failure.
 `label` is the term's [label](/reference/dice-expressions/#labelled-terms), `Hope` for
-`1d12[Hope]`, and `formula` the term without it. `detail` is the same dice as text, for people;
-don't read values out of it.
+`1d12[Hope]`, and `formula` the term without it. A labelled group also carries the colours the
+system gives its label ([`dice.labels`](/system-development/config/#dice)) as `color` and
+`textColor`, `#rrggbb`, so a client draws Hope and Fear apart without reading the system's config.
+`detail` is the same dice as text, for people; don't read values out of it.
+
+A group of the system's [own dice](/system-development/config/#dice-types), `4dF`, also says which
+die it is and what each side shows, so a client draws it without the system's config:
+
+```json
+"dice": [{ "formula": "2dA", "faces": 8, "result": 1, "die": "A", "name": "Ability", "color": "#2e7d32",
+           "symbols": { "success": 1, "advantage": 2 },
+           "rolls": [{ "value": 1, "side": 7, "label": "SA", "symbols": { "success": 1, "advantage": 1 } },
+                     { "value": 0, "side": 5, "symbols": { "advantage": 1 } }],
+           "sides": [{}, { "label": "S" }, { "label": "S" }, { "label": "SS" },
+                     { "image": "/systems/genesys/images/dice/advantage.png" }, { "image": "/systems/genesys/images/dice/advantage.png" },
+                     { "label": "SA" }, { "label": "AA" }],
+           "thrown": [{ "die": "A", "face": 7 }, { "die": "A", "face": 5 }] }]
+```
+
+| Field | Notes |
+| --- | --- |
+| `die` | The die's id, as the formula writes it |
+| `name` | What to call it |
+| `faces` | Its number of sides |
+| `color`, `textColor` | The die's colours, when the system gives them: the label's when the system styles the term's label, else the die type's — both from the same one, never one from each. Without `textColor`, draw numbers that show on `color` |
+| `symbols` | What the group's dice that count show besides their values, totalled; left out without any |
+| `rolls[].side` | The side the die landed on, `1…N`; `value` is what that side counts for |
+| `rolls[].label`, `rolls[].symbols` | What the side shows |
+| `sides` | Every side, side 1 first: its `label`, or its `image`, a path on the app's server (resolve it against the app's address); `{}` for a blank side |
+
+The roll itself carries every group's symbols totalled as `symbols`, `{ "success": 1, "advantage": 2 }`,
+the counts the system's [outcomes](/system-development/config/#symbols) test; it is left out when
+no die shows any. The logged message keeps them.
+
+When the roll was logged, the answer names the log entry as `messageId`, beside `roll`: the
+`messageCreated` with that `id` is the same roll, so a client throwing 3D dice holds that entry back
+until its dice land and doesn't throw them a second time. A private roll isn't logged and has none,
+nor does a roll the app's own dice roller showed (it logs the roll itself).
+
+**Thrown dice.** Each group also carries `thrown`, the physical dice in throw order, for a 3D
+renderer to land on the right sides: `{ die, face, wave?, dropped? }`.
+
+```json
+"dice": [{ "formula": "1d100b1", "faces": 100, "result": 24,
+           "rolls": [{ "value": 44, "dropped": true }, { "value": 24 }],
+           "thrown": [{ "die": "d100", "face": 4, "dropped": true }, { "die": "d10", "face": 4 }, { "die": "d100", "face": 2 }] }]
+```
+
+| Field | Notes |
+| --- | --- |
+| `die` | The die to draw: `d2`, `d3`, `d4`, `d6`, `d8`, `d10`, `d12`, `d20`, `d100` (the tens die of a percentile roll), or the id of the system's own die, drawn from its group's `sides` |
+| `face` | The side on top, numbered `1…N` in the die's own fixed order — a side, not a value |
+| `wave` | Left out for the term's own dice; `n` for a die the n-th explosion or reroll added. Each wave is thrown once the one before it has landed |
+| `dropped` | `true` for a die that doesn't count; dimmed once it lands |
+
+The sides are numbered so that a die's side `n` shows `n`, except: a `d10`'s side 10 shows 0, a
+`d100`'s sides show 10, 20 … 90 and side 10 shows 00, a `d3` is drawn on a six-sided die numbered
+1, 2, 3 twice round, and a `d2` is a coin. A percentile result is always two dice, a `d100` and a
+`d10` (47 is sides 4 and 7, 100 is sides 10 and 10), in `2d100` as in `1d100 <= 65`; a dropped
+pair is dropped together. [Bonus and penalty dice](/reference/dice-expressions/#bonus-and-penalty-dice)
+are extra `d100`s sharing the term's one `d10`, which is never dropped.
+
+`thrown` is for drawing only: read results from `rolls`. It is left out of a group with no die to
+draw (`1d7`, a 37-row table's `d37`), of every group of a roll throwing more than 100 dice — a roll
+throws all its dice or none — and of rolls logged by older versions of the app. It is kept with the
+logged message, so a `messageCreated` carries it even past the ten dice `rolls` keeps there.
+A table roll logged to the chat (`type: "tableRoll"`) carries the same `thrown` for the roll that picked its row, every
+term's dice in one list, and none for the tables it rolled on in turn.
 
 A formula with a [target](/reference/dice-expressions/#targets), `1d100 <= 65`, keeps it in
 `formula`, and the roll carries the number as `target: 65`.

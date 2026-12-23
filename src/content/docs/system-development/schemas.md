@@ -259,6 +259,46 @@ A list of copies works the same way:
 "weapons": { "type": [{ "ref": "Weapon", "properties": { "damage": "dice", "active": "boolean" } }], "ids": true }
 ```
 
+### Links that are filled in
+
+A library entry often names other entries: the spells a wand can cast, the abilities a class
+grants. Storing each of them whole in every item is a lot of repeated data. Mark the list with
+**`copyFrom`**, naming the entity type, and an item can be a short link instead:
+
+```json
+"spells": { "type": ["GrantedSpell"], "copyFrom": "Spell" }
+```
+
+```json
+// in the wand: the spell, and what is different about it here
+{ "name": "Fireball", "reference": "/spell/fireball", "level": 5, "charges": 1 }
+```
+
+When the wand is copied to a character, the app fills in the rest from the spell, so the character
+holds the whole copy and nothing has to be looked up to show it:
+
+- **What the link says wins.** Only missing values are filled in. `null`, `""`, `[]` and `{}` count
+  as missing; `0` and `false` don't.
+- **Only declared keys are copied.** Each key the item type declares is read from the same key of
+  the entry's `data`. `descr` comes from the entry's own description when its `data` has none.
+- **A link that finds nothing stays as it is**, and so does one to an entry of another type.
+- **It happens once, at the copy.** Later changes to the library entry don't reach copies already
+  made.
+
+The items must be objects that declare a `reference`, or [entity copies](#entity-copies). The list
+can be at any depth, such as inside a class's features.
+
+Links are filled in when an entry is picked in a form, when a sheet
+[embeds](/system-development/sheets/#picking-from-the-library) one, and in what a migration's
+[`lookupEntity`](/system-development/migrations/#looking-up-library-entries) returns — for these the
+**library entry's** schema has to mark the list. A sheet's `insert` fills in the item it adds, by
+the schema of the entity it **changes**. So mark the list in both, which happens by itself when
+both use the same definition. Nothing else fills links in: a sheet's `set` and a REST write store
+what they are given.
+
+On an app that doesn't know `copyFrom` the schema fails to load, so raise
+[`compatibility.minimum`](/system-development/packaging/#compatibility) when you start using it.
+
 ## Options
 
 | Option | On | Meaning |
@@ -270,6 +310,7 @@ A list of copies works the same way:
 | `play` | anything | marks play state — hit points, conditions, slots used — rather than part of the build |
 | `ids` | lists of objects | items carry an `id`; see [Items with ids](#items-with-ids) |
 | `tree` | lists of objects | items form a tree; implies `ids` |
+| `copyFrom` | lists of objects with a `reference` | the entity type the items link to; see [Links that are filled in](#links-that-are-filled-in) |
 
 A `default` must be a valid value of its type, within its range.
 

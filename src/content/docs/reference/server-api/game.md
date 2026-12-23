@@ -100,7 +100,7 @@ The game being played — the loaded system's primary campaign has one at a time
 
 ```json
 {
-  "campaignId": "5d1e…", "started": true, "round": 2, "turn": 3,
+  "campaignId": "5d1e…", "mapId": "a364…", "started": true, "round": 2, "turn": 3,
   "combatantId": "c41a…", "initiativeId": "9f20…",
   "combatants": [{ "id": "c41a…", "name": "Goblin", "label": "G1", "data": { "hp": { "current": 3, "maximum": 7 } }, "initiative": [{ "id": "9f20…", "value": 14, "order": 1 }] }],
   "resources": [{ "id": "fear", "type": "counter", "label": "Fear", "min": 0, "max": 12, "value": 4 }]
@@ -114,14 +114,21 @@ The game being played — the loaded system's primary campaign has one at a time
 the GM and API keys, and only `players` resources for anyone else. With an `ETag`;
 `404` when no campaign is being played.
 
+`mapId` is the map open on the game screen — where the GM places tokens, so add one there with
+[`POST /api/maps/{mapId}/tokens`](/reference/server-api/maps/#map-objects). The players' screen may
+show another map while the GM prepares the next one. It's left out when no map is open, and for a
+client that may not see the map.
+
 Starting combat, the next turn and the round are actions with consequences, not fields to write:
 see [Running the combat](#running-the-combat). [`GET /api`](#get-api) is still the web client's
 whole snapshot.
 
 ### `POST /api/game/combatants`
 
-Adds an entity to the combat: `{ "entityId": "…" }`, and any [combatant fields](#combatants) to
-set over what the entity gives it — its name, ranges at their start, a label (`G1`):
+Brings a creature into the combat: an entity, `{ "entityId": "…" }`, or a token already on a
+map, `{ "tokenId": "…" }` — one of the two, never both (`400`). Any other
+[combatant fields](#combatants) are set over what it starts with — its name, ranges at their
+start, a label (`G1`):
 
 ```bash
 curl -X POST http://192.168.1.42:8080/api/game/combatants \
@@ -129,9 +136,31 @@ curl -X POST http://192.168.1.42:8080/api/game/combatants \
   -d '{"entityId": "2f1c…", "hidden": true, "initiative": [{"value": 17}]}'
 ```
 
-`201` with the combatant, its address in `Location`. A character — an entity of a standalone type —
+`201` with the combatant, its address in `Location`.
+
+**From an entity.** The combatant has no token. A character — an entity of a standalone type —
 has one combatant that keeps its state between combats, so it can be added once; a second time is
 `409`. Anything else gets a new combatant each time.
+
+**From a token.** The token is linked to its combatant, so the map shows its label, ranges and
+status effects, and the token's [`combatantId`](/reference/server-api/maps/#map-objects) names it.
+This is how a token placed with [`POST /api/maps/{id}/tokens`](/reference/server-api/maps/#map-objects)
+goes into combat, a token with no entity behind it included.
+
+```bash
+curl -X POST http://192.168.1.42:8080/api/game/combatants \
+  -H 'Authorization: Bearer epk_…' -H 'Content-Type: application/json' \
+  -d '{"tokenId": "7b3e…"}'
+```
+
+- A token that has a combatant joins with it: one taken out of combat with
+  [`DELETE`](#combatants) keeps its combatant, damage and effects included, and comes back with it.
+  One already in combat is `409`.
+- A character's token joins with the character's combatant, which every token of it shares. When
+  the character is already in this combat, the token only gains it: `200` with the combatant.
+- Any other token gets a new combatant, made from the token — its name, label, role and `hidden`.
+- The combatant's label (`G1`) becomes the token's.
+- The token must be on a map the client may see, else `404`.
 
 ### Running the combat
 
@@ -154,6 +183,10 @@ curl -X POST http://192.168.1.42:8080/api/game/next -H 'Authorization: Bearer ep
 - `next` skips defeated combatants, and after the last one starts a new round — re-rolling
   initiative when the system rolls it every round. Status effects whose duration ended with the
   turn expire, as in the app.
+- In a system that [draws initiative](/system-development/config/#drawing-cards) every round, a new
+  round first waits when someone draws their own cards: the answer has `turn` `0`, no
+  `combatantId`, and nobody has `initiative`. Set it for them (`PATCH /api/combatants/{id}`) and
+  send `next` again, which draws for the rest and starts the round. `previous` is `409` meanwhile.
 - `previous` goes back a turn, into the round before at its first; never before the first turn of
   round 1. Effects that expired stay gone.
 - Moving the turn of a combat that hasn't started, or with nobody in the turn order, is `409`.
@@ -205,11 +238,13 @@ body read can be sent back, `If-Match` protects a write, errors are problems —
 - Effects are matched by `id`: one left out is removed, one with a new or no `id` added, and one
   that changed replaced. [Linked condition flags](/system-development/config/#linked-status-effects)
   on the entity follow.
-- Changing `initiative` reorders the combat.
+- Changing `initiative` reorders the combat. In a system that draws cards an entry also has the
+  card's name, `{ "value": 47, "label": "K♥" }`; `label` is read-only.
 - A character's ranges are its entity's too: a write passes them on, through the entity's
   [model schema](/system-development/schemas/) when it has one.
 - `DELETE` removes a combatant from the order. A character's combatant, or one with a token on a
-  map, stays, detached; anything else is deleted. One not in combat is a `404`.
+  map, stays, detached; anything else is deleted. One not in combat is a `404`. A token's
+  combatant comes back with [`POST /api/game/combatants { tokenId }`](#post-apigamecombatants).
 
 Any client that may read reads every combatant, hidden ones too. Writes need `write` on
 everything. A player changes their own character's combatant over the WebSocket instead, with

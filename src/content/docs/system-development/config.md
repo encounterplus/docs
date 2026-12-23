@@ -289,13 +289,52 @@ A creature authored in feet displays in metres for a metric user, with no change
 | `rollFormula` | The expression rolled; defaults to `d20 + @entity.data.initiativeBonus` |
 | `rollTimes` | How many times to roll |
 | `drawPool` | Highest value in the draw pool, for `draw` mode (default 20) |
+| `deck` | The cards to draw, for `draw` mode, instead of `drawPool` — see [below](#drawing-cards) |
 | `autoRoll` | `all`, `hostile`, `hostileAndNeutral` (default), `none` |
 | `group` | How ties are grouped |
 | `everyRound` | Re-roll initiative each round |
 | `sortOrder` | `desc` (default) or `asc` |
 
-A card-draw system sets `"mode": "draw"`; a system where initiative is a fixed derived score sets
+A system that draws sets `"mode": "draw"`; a system where initiative is a fixed derived score sets
 `"mode": "fixed"`.
+
+#### Drawing cards
+
+In `draw` mode nobody draws a value someone else holds. With `drawPool` the values are the numbers
+from `1` up. With `deck` they are cards, shown by name in the combat tracker and picked from the
+deck instead of typed:
+
+```json
+"initiative": {
+  "mode": "draw",
+  "deck": "standard52+jokers",
+  "everyRound": true,
+  "group": "type"
+}
+```
+
+`deck` is one of these names, or a list of the system's own cards:
+
+| Deck | Cards |
+| --- | --- |
+| `standard52` | A standard deck. Ranks go from 2 to ace, and equal ranks by suit: clubs, diamonds, hearts, spades |
+| `standard52+jokers` | The same, with two jokers above the ace of spades |
+
+```json
+"deck": [
+  { "value": 1, "label": "The Magician" },
+  { "value": 2, "label": "The High Priestess" }
+]
+```
+
+A card needs a whole-number `value`, unique in the deck, which is what the turn order sorts by, and
+a `label`; a localization key works there. The number is what is stored, so in the standard decks
+2♣ is `1`, A♠ is `52` and the jokers are `53` and `54`.
+
+`autoRoll` decides who the app draws for. Everyone else draws by hand, from a real deck, and the GM
+enters their card. With `everyRound`, all cards go back at the end of a round; when someone draws by
+hand, the new round then
+[waits for their cards](/guides/encounters/#drawing-initiative-cards) before the app draws the rest.
 
 Everything here can be exposed to users through the settings form, since settings merge over
 config.
@@ -354,8 +393,9 @@ system written for a newer app still loads.
 
 ### Dice
 
-How labelled dice look in the 3D roller, what outcome a roll gives, and what a roll
-link's menu offers besides the plain roll. A label is
+How labelled dice look in the 3D roller, what outcome a roll gives, what a roll
+link's menu offers besides the plain roll, and the system's own dice, which formulas write by id
+(see [Dice types](#dice-types)). A label is
 written after a dice term in a formula, `1d12[Hope]` (see
 [Labelled terms](/reference/dice-expressions/#labelled-terms)); this is Daggerheart's duality roll:
 
@@ -386,10 +426,11 @@ rolls as before.
 | Key | Values |
 | --- | --- |
 | `color` | The dice's colour, `#rrggbb`. The dice are solid dice in this colour whatever material the user picked in the dice roller settings, so they look the same at every table |
-| `textColor` | The colour of the numbers, `#rrggbb`. Without one, the numbers keep the colour of the user's dice theme |
+| `textColor` | The colour of the numbers, `#rrggbb`. Without one, dice in `color` get black or white numbers, whichever shows on it; dice without `color` keep the numbers of the user's dice theme |
 
-Pick a `textColor` that contrasts with `color`: the user's number colour is chosen for their own
-material and may not show on yours.
+A label's style replaces the colours of the die's [type](#dice-types) as a whole: a term whose label
+is styled here takes both colours from the label, never one from each. A label with only
+`textColor` leaves even a system's own die in the user's material, with those numbers.
 
 **`outcomes`** is a list of rules, tried in order after every roll; the first that matches is the
 roll's outcome:
@@ -411,8 +452,9 @@ roll's outcome:
 | `target` | The roll's [target](/reference/dice-expressions/#targets) passes the test — `65` in `1d100 <= 65`. A roll without a target has no value here |
 | `natural` | A die's own face passes the test, whatever the formula adds to it, keyed by the die: `{ "d20": 20 }`. See [natural dice](#natural-dice) |
 | `labels` | Every label named is on one of the roll's dice terms |
-| `faces` | The roll has dice, and every dice term has one of these faces: `[100]` |
+| `faces` | The roll has dice, and every dice term has one of these faces: `[100]`. Numbered dice only: a term of the system's own dice never matches |
 | `types` | The roll's type is one of these: `["check"]` |
+| `symbols` | Counts of the symbols the system's own dice show pass the [test](#outcome-tests), keyed by a symbol or a difference of symbols: `{ "success-failure": { "gte": 1 } }`. See [symbols](#symbols) |
 
 `equal` and `greater` use the results of the dice with those labels — other dice and the modifier
 don't count, so an advantage die changes the total but not the outcome. Should more than one term
@@ -478,10 +520,81 @@ the die itself, keyed by the die, with the same tests as `result`:
 The face is that of the first term of those dice that keeps one die: the d20 of `1d20 + 7`, the
 higher of `2d20kh1 + 7`, the second throw of `1d20r1 + 7`. Other dice don't count, so the Bless die
 of `1d20 + 5 + 1d4` and the dice of a damage roll are never the d20, and a roll whose d20s are all
-kept, `2d20`, has no natural face. A die name takes its faces, `d20`, `d12`, `d100`, and an object
+kept, `2d20`, has no natural face. Only numbered dice have one: a system's own 20-sided die is never
+the d20. A die name takes its faces, `d20`, `d12`, `d100`, and an object
 may test several dice, all of which must hold. D&D 5e's critical hit is for attacks only, hence the
 `types`; Daggerheart's adversaries, whose attack is the only d20 roll, need no type:
 `{ "id": "critical", "label": "Roll.Critical", "when": { "natural": { "d20": 20 } } }`.
+
+#### Dice types
+
+**`types`** declares the system's own dice, keyed by the id formulas write after `d` where a number
+of faces would go: `4dF`, `2dA + 1dP`, `3dAkh2` (see
+[A system's own dice](/reference/dice-expressions/#a-systems-own-dice)). Each side has a value,
+which the roll adds up and modifiers compare, and may show symbols, counted beside the result:
+
+```json
+"types": {
+  "A": { "name": "Ability", "shape": "d8", "color": "#2e7d32", "faces": [
+    { "label": "" },
+    { "label": "S", "value": 1, "symbols": { "success": 1 } },
+    { "label": "S", "value": 1, "symbols": { "success": 1 } },
+    { "label": "SS", "value": 2, "symbols": { "success": 2 } },
+    { "image": "images/dice/advantage.png", "symbols": { "advantage": 1 } },
+    { "image": "images/dice/advantage.png", "symbols": { "advantage": 1 } },
+    { "label": "SA", "value": 1, "symbols": { "success": 1, "advantage": 1 } },
+    { "label": "AA", "symbols": { "advantage": 2 } }
+  ] }
+}
+```
+
+| Key | Values |
+| --- | --- |
+| `name` | What the log and the dice tray call the die. Defaults to its id |
+| `shape` | The die it is drawn as: `d2` (a coin), `d4`, `d6`, `d8`, `d10`, `d12` or `d20`. Required |
+| `faces` | Its sides, as many as the shape has, side 1 first. Required |
+| `color` | The dice's colour, `#rrggbb`: solid dice in it, as a [label's](#dice) colour gives them. A term whose label is styled in `labels` takes the label's colours instead, both of them |
+| `textColor` | The colour of the sides' labels, `#rrggbb`. Without one, a colour that shows on `color` |
+
+A side takes:
+
+| Key | Values |
+| --- | --- |
+| `label` | The text drawn on the side, a character or two: `+`, `S`. Empty or absent draws nothing |
+| `image` | A picture drawn on the side in place of the label: a path in the system's folder. Make it square, with the motif centred and a transparent background: it is drawn the size of the face, as it is |
+| `value` | What the side counts for, a whole number, negative too. Defaults to 0 |
+| `symbols` | What the side shows besides its value, each a positive count: `{ "success": 1, "advantage": 1 }`. A name can't contain `-`, which [outcomes](#symbols) read as less |
+| `explodes` | `true` for the sides `!` explodes on. Without any, `!` explodes on the sides of the highest value |
+
+Ids are letters only and unique without regard to case; formulas match them without regard to
+case, and try the longest id first, so with both `A` and `Ar` declared, `2dAr` is two `Ar` dice,
+never two `A` dice rerolled. The app warns about such an id when the system loads; keep ids to a
+letter or two. `F`, the Fate die (−, −, blank, blank, +, +, counting −1, 0 and +1), is built in, and
+a system's own `F` replaces it. An entry with a shape the app doesn't know, the wrong number of
+faces or anything else it can't read is skipped, and logged.
+
+The 3D dice draw each side's label or image, in the browser and in the app's dice roller alike. The
+app's roller throws a `d6`, `d8`, `d10`, `d12` or `d20`; dice shaped `d2` or `d4` are rolled by the
+random generator there, as they are wherever 3D dice are turned off. The log shows the sides'
+labels, or their values for sides with only an image.
+
+#### Symbols
+
+A roll of the system's own dice counts the symbols their sides show, over the dice that count (a
+die kept out by `kh` doesn't), and the log shows them after the result: `failure 1 · success 2`.
+`symbols` in an outcome's `when` tests them, keyed by a symbol, `"advantage"`, or by a symbol less
+others, `"success-failure"`, with the same [tests](#outcome-tests) as `result`. A symbol nobody
+rolled counts 0. A Genesys-style roll, where failures cancel successes:
+
+```json
+"outcomes": [
+  { "id": "triumph", "label": "Roll.Triumph", "when": { "symbols": { "triumph": { "gte": 1 }, "success-failure": { "gte": 1 } } } },
+  { "id": "success", "label": "Roll.Success", "when": { "symbols": { "success-failure": { "gte": 1 } } } },
+  { "id": "failure", "label": "Roll.Failure", "when": { "symbols": { "success-failure": { "lt": 1 } } } }
+]
+```
+
+A roll carries the counts as `roll.symbols`, so a sheet reads them without the rules.
 
 #### Roll options
 
@@ -504,7 +617,7 @@ An option has one of `add` and `transform`. `when` tests the roll:
 | Key | Holds when |
 | --- | --- |
 | `labels` | Every label named is on one of the roll's dice terms: `["Hope", "Fear"]` |
-| `faces` | The roll has dice, and every dice term has one of these faces: `[20]` |
+| `faces` | The roll has dice, and every dice term has one of these faces: `[20]`. Numbered dice only |
 | `types` | The roll's type is one of these: `["damage"]`. A link without a type has none |
 
 D&D 5e's, which the app's older menu had built in:

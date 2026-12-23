@@ -120,7 +120,11 @@ It also shows whatever needs attention:
   newer version has been published. The check runs each time the screen opens; the **⋯** menu →
   **Check for updates** runs it on demand.
 - **Entity migrations available**, when a system update changed the shape of entries you already
-  have. **Run** opens the migration screen, which updates them to the new version.
+  have. **Run** opens the migration screen, which updates them to the new version. The same screen
+  is offered as **Update Your Characters and Library** when you finish installing a system update.
+  Install the content your entries come from first, since missing details are filled in from your
+  library; the screen lists anything it couldn't find. Older entries you install later can be
+  updated the same way, but entries already updated aren't filled in again.
 - **Additional Content**, when the system's package recommends companion packages — the published
   D&D 5E package recommends its SRD content this way. Each one shows whether it is installed, and
   can be installed or updated from here.
