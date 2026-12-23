@@ -107,6 +107,8 @@ argue about it.
 An area effect is a spell template anchored to the map — a fireball's sphere, a breath weapon's cone,
 a wall of fire's line.
 
+The quickest way to place one is to [load the spell](/guides/library/#spells) from the library.
+
 | Shape | Sized by |
 | --- | --- |
 | **Sphere** | Radius |

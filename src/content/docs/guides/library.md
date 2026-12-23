@@ -1,6 +1,6 @@
 ---
 title: The Library
-description: Where all your content lives — searching, filtering, bookmarks, and creating, editing and organising entries.
+description: Where all your content lives — searching, filtering, bookmarks, loading entries into the game, and creating, editing and organising them.
 ---
 
 The library holds everything you own: creatures, spells, items, players, notes, maps, roll tables and
@@ -79,13 +79,89 @@ The actions on an open entry are:
 
 | Action | What it does |
 | --- | --- |
-| **Load** | Add it to the current game — combat, map, or both |
+| **Load** | Bring it into the game you are running — see [Loading](#loading) |
 | **Bookmark** | Add a shortcut to it |
 | **Edit** | Open it for editing |
 | **Copy** | Make your own duplicate |
 | **Share** | Send it out of the app |
 | **Export** | Write it to a file |
 | **Delete** | Remove it |
+
+## Loading
+
+**Load** brings something from the library into the game you are running. Open an entry and tap
+**Load** at the top of its screen. The library stays open, so you can keep loading.
+
+What happens depends on what you load:
+
+| You load | What happens |
+| --- | --- |
+| **Monster, NPC, vehicle** | Joins combat and gets a token on the open map |
+| **Character** | The same, but only once — a character is never duplicated |
+| **Spell** | Places its area on the map, or adds a status effect to the selected token |
+| **Encounter** | Adds all its combatants to combat and to the open map |
+| **Map** | Opens on the game screen with everything on it |
+| **Asset** | Places the artwork on the open map, as a token or a tile |
+
+The game system decides which types can be loaded. If an entry has no **Load** button, as with items
+and feats in D&D 5E, there is nothing to load it into.
+
+**Load** on a campaign or a game system is different: it switches the app to that
+[campaign](/guides/campaigns-and-modules/#the-current-campaign) or
+[system](/guides/game-systems/).
+
+### Monsters and characters
+
+Each tap on **Load** adds one more. Tap it three times on a goblin and you have three goblins, each
+with its own label, hit points and token.
+
+Characters are the exception, because there is only one of each. Loading a character who is already
+in combat doesn't add them again. If they have a token on the open map, it moves to the middle of
+your view.
+
+You choose where creatures go with the **Load Mode**: combat and map, combat only, or map only.
+Touch and hold the **Load** button to change it, or use
+[Combat Settings](/settings/combat/#load-mode). It is one setting, so your choice stays until you
+change it again. With no map open, creatures can only join combat.
+
+### Spells
+
+Spells never join combat. What **Load** does depends on the spell and on whether a token is selected
+on the map:
+
+- **A token is selected and the spell has a duration** — the token gets a status effect with the
+  spell's name and duration.
+- **Otherwise, if the spell has an area** — the area effect is placed on the map, ready to move into
+  position.
+
+A spell with neither can't be loaded, and the app tells you why.
+
+This is how the D&D 5E system sets up its spells. Other systems can do it differently.
+
+### Encounters
+
+Loading an encounter adds its combatants to whatever is already in combat; it doesn't replace the
+current fight. Load Mode applies here too. Combatants with a saved map position get their token
+there, and the rest appear in the middle of your view.
+
+See [Saving and reusing](/guides/encounters/#saving-and-reusing).
+
+### Maps
+
+Loading a map opens it on the game screen, with its tokens, tiles, area effects, walls and fog. Maps
+you loaded earlier stay loaded, so you can switch between them.
+
+If the map belongs to a **module**, the app first asks whether to copy it into your campaign:
+
+- **Copy & Load** makes a copy in your current campaign and opens that. This is usually the one you
+  want: a module is a blueprint, and the copy is yours to play on while the original stays clean.
+- **Load** opens the module's own map. Tokens you move and fog you reveal change the module's map,
+  and are lost if you delete the module.
+
+:::caution
+Copy a map once. Next time, load the copy from your campaign. If you choose **Copy & Load** on the
+module's map again, the app offers to overwrite your copy, and everything you changed on it is lost.
+:::
 
 ## Creating and editing
 
@@ -146,6 +222,12 @@ Groups tidy a list. Campaigns and modules organise material into adventures, whi
 job. See [Campaigns & Modules](/guides/campaigns-and-modules/).
 
 ## Common questions
+
+### I loaded a creature but it is not on the map
+
+Check that a map is open and that [Load Mode](/settings/combat/#load-mode) includes the map. If the
+creature is already in combat, drag it from the initiative list onto the map instead of loading it
+again.
 
 ### My library is empty
 

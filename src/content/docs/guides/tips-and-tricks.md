@@ -38,16 +38,16 @@ See [Tokens](/guides/battle-maps/tokens/#placing-tokens).
 ### Add a status effect from a spell or condition
 
 Select a token on the map, then load an entity that has a duration — a spell like *Bless*, for
-example. Instead of adding the entity to combat, the app creates a status effect on the selected
-token, with its name and duration filled in from the entity.
+example. The app creates a status effect on the selected token, with its name and duration filled in
+from the entity.
 
-If the entity has no duration, the app says it cannot make a status effect from it. Deselect the
-token first if you meant to load the entity normally.
+Which types can do this is up to the game system; in D&D 5E it is spells. Creatures load as usual,
+whether or not a token is selected. To place a spell's area instead, deselect the token first.
 
 ### Place an area effect by loading it
 
 With no token selected, loading an entity that has an area shape — *Fireball*, *Cone of Cold* —
-places that area effect on the map instead of adding a combatant.
+places that area effect on the map. See [Loading](/guides/library/#spells).
 
 See [Drawing, Markers & Effects](/guides/battle-maps/drawing-and-effects/).
 

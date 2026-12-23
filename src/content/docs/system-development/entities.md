@@ -104,7 +104,7 @@ independent definitions when they are not.
 
 | Flag | Meaning |
 | --- | --- |
-| `loadable` | This type can appear in an encounter and be loaded into combat — creatures and vehicles, not spells. It also makes the type selectable wherever the app offers a list of entity types. |
+| `loadable` | Entries of this type can be loaded into the game and get a **Load** button. What loading produces is set by [`load`](/system-development/config/#load-targets) in `config.json`: a creature by default, or a status or area effect, as for spells. It also makes the type selectable wherever the app offers a list of entity types. |
 | `standalone` | The type is a singleton-ish object with specialized handling rather than an ordinary library row. `Character` uses this. |
 | `dynamic` | Instances are subclassified at runtime. When set, the app reads the type `<name>Type` and registers one library label per option — this is how the single `Rule` definition produces conditions, actions, senses and the rest as separate browsable groups. |
 | `system` | Borrow definitions from a different installed system rather than this one. Rarely needed. |

@@ -29,8 +29,9 @@ combatants:
 | **New Combatant** | Create a one-off combatant by hand |
 | **Load Party** | Add the current campaign's party |
 
-**Load Combatant** is the usual one. Tap the same creature more than once to add several copies — the
-app numbers them for you.
+**Load Combatant** is the usual one. It opens the library: open a creature and tap **Load**. Tap it
+more than once to add several copies — the app labels them for you. A player character is only ever
+added once. See [Loading](/guides/library/#loading).
 
 **New Combatant** is for something that only exists in this fight. It is not saved to the library.
 
@@ -149,13 +150,16 @@ Two more actions in the menu are worth knowing:
 
 ## Saving and reusing
 
-**Save Encounter** stores the current fight — combatants, hit points and conditions — in your current
-campaign. Load it again later in one tap.
+**Save Encounter** stores the line-up of the current fight in your current campaign: who is in it,
+their names, labels and roles, and where their tokens stand on the map. It is a template, so hit
+points, conditions and initiative are not saved — every time you load it, the fight starts fresh.
 
-Saving a **map** is separate, and keeps token positions, fog of war and drawings.
+To run it, open the encounter in your campaign and tap **Load**. Its combatants are added to the ones
+already in combat, so reset the old encounter first if you want a clean start. Their tokens go to the
+saved positions on whichever map is open, depending on your
+[Load Mode](/settings/combat/#load-mode).
 
-Because the two are separate, you can save an encounter once and run it on a different map every
-time.
+Fog of war, drawings and scenery belong to the **map**, not to the encounter.
 
 ## Common questions
 

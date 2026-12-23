@@ -10,13 +10,21 @@ same screen, so the settings you reach for mid-session are one tap away from the
 
 ### Load Mode
 
-What happens when you load a creature from the library.
+Where creatures and encounters go when you [load](/guides/library/#loading) them from the library.
 
 | Option | Effect |
 | --- | --- |
 | **Combat and Map** *(default)* | Add the entity to combat and create a token on the map. |
 | **Combat** | Add the entity to combat only. |
 | **Map** | Create a token on the map only. |
+
+You can also change it without opening Settings: touch and hold the **Load** button on a creature in
+the library. It is the same setting in both places.
+
+It doesn't affect maps, or spells that load as an area or status effect.
+
+**Load Combatant** in the initiative window's menu always adds to combat. With Load Mode set to
+*Map*, creatures you load that way go to combat and the map.
 
 ### Hidden by Default
 

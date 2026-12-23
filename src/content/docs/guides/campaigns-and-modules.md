@@ -107,6 +107,10 @@ Both campaigns and modules hold the same building blocks:
 | **Group** | A folder, for structure |
 | **Reference** | A shortcut to something else |
 
+Open a map or an encounter and tap **Load** to bring it into play. For a map in a module, the app
+offers to copy it into your campaign first, so the module's original stays clean. See
+[Loading](/guides/library/#loading).
+
 ### Pages
 
 Pages are the prose half of an adventure. Write your session notes, room descriptions and handouts

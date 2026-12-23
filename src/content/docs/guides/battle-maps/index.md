@@ -54,6 +54,12 @@ A new map starts empty. Give it a name, then add a background.
 Maps live in a campaign or module, like any other content. See
 [Campaigns & Modules](/guides/campaigns-and-modules/).
 
+## Opening a map
+
+Open a map in your campaign or module and tap **Load** to put it on the game screen. For a map in a
+module, choose **Copy & Load** to play on your own copy. See
+[Loading maps](/guides/library/#maps).
+
 ## The background
 
 A map can use an **image** or a **video** as its background.
