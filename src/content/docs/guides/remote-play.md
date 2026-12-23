@@ -113,7 +113,7 @@ the connection still carries it, so a player who goes looking can find it. What 
 - Markers placed on the DM layer are not sent. Pen and highlighter drawings are, whichever layer
   they were made on.
 - The log is shared both ways: players can chat and roll dice with `/roll 2d6+3` (or `/r`), and
-  their rolls appear on your device.
+  their rolls appear on your device. The web client shows them as [3D dice](#rolling-dice).
 
 ### What players may touch
 
@@ -169,10 +169,20 @@ placed back to you.
 
 ### Rolling dice
 
-Players roll in the message log: type `/roll` and a formula, such as `/roll 1d20+5 [Dagger: attack]`,
-or tap the dice under the box to build one. The app rolls, as it rolls everything, and the web
-client throws 3D dice across the screen that land on what was rolled. The roll joins the log once
-they have landed, so the result isn't read before it is seen.
+The web client supports 3D dice. Players can roll from two places:
+
+- **The message log** — type `/roll` and a formula, such as `/roll 1d20+5 [Dagger: attack]`, or tap
+  the dice under the box to build one.
+- **A character sheet** — tap a roll on the sheet, such as an attack or a check. What can be rolled
+  there is up to the game system.
+
+Either way the app rolls, as it rolls everything, and the web client throws 3D dice across the
+screen that land on what was rolled. The roll joins the log once they have landed, so the result
+isn't read before it is seen.
+
+A sheet opened in a browser tab of its own, outside the web client, throws 3D dice only if the game
+system's sheet includes them. The roll reaches the log either way. If you build sheets, see
+[3D dice in a browser](/system-development/sheets/#3d-dice-in-a-browser).
 
 Each browser chooses under **Settings → 3D Dice**:
 

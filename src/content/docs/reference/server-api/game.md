@@ -263,7 +263,7 @@ comes back in the response.
 curl -X POST http://192.168.1.42:8080/api/messages \
   -H 'Authorization: Bearer <api-key>' \
   -H 'Content-Type: application/json' \
-  -d '{"source": "Narrator", "content": "The door creaks open."}'
+  -d '{"type": "chat", "source": "Narrator", "content": "The door creaks open."}'
 ```
 
 Posting needs `write`. `source` is who the message is from: send it to name the sender, or leave it
