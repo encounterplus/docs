@@ -55,7 +55,7 @@ what allows a system to ship a sensible default and still let a user change it f
 | `combatant.image` | Which image a combatant row shows. |
 | `combatant.bars` | Tracked value bars — see below. |
 | `combatant.states` | Named state conditions — see below. |
-| `view.renderer` | `native` (default), `html`, `custom`, `sheet`. |
+| `view.renderer` | `native` (default), `html`, `custom`, `sheet`. Set `html` or `sheet` for types players should be able to open in a browser; `native` views show only in the app. See [Which renderer?](/system-development/views/#which-renderer) |
 | `view.template` | Which `views/*.html` file the `html` renderer uses. |
 | `view.sheet` | Which `sheets/<id>/` folder the type's [sheet](/system-development/sheets/) is. With the `sheet` renderer the type opens as it, `default` when this is left out; with `html` the template links to it through `env.sheetURL`. |
 | `view.updateMode` | `load`, `reload`, `event`, `none`. |

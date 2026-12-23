@@ -32,7 +32,7 @@ Inside that folder, a handful of JSON files answer a handful of questions:
 | What content types exist? | [`entities.json`](/system-development/entities/) |
 | What are their fixed value sets? | [`types.json`, `collections.json`](/system-development/types/) |
 | How is each type edited? | [`forms/*.json`](/system-development/forms/) |
-| How is each type displayed? | [`views/*.json`](/system-development/views/) |
+| How is each type displayed? | [`views/*.html` or `views/*.json`](/system-development/views/), [`sheets/`](/system-development/sheets/) |
 | What does it look like? | [`themes/*.json`](/system-development/themes/) |
 | How does the library filter and group? | [`filters.json`](/system-development/types/#filtersjson) |
 | How does the app behave for this ruleset? | [`config.json`](/system-development/config/) |
@@ -123,6 +123,6 @@ from the app's own data model.
 - [System Structure](/system-development/file-structure/) — every file and folder, and the order they load in.
 - [Entity Definitions](/system-development/entities/) — declaring content types and their data.
 - [Forms](/system-development/forms/) — building the editors.
-- [Views](/system-development/views/) — building the detail screens.
+- [Views](/system-development/views/) — building the detail screens, and why to use HTML templates for them.
 - [Character Sheets](/system-development/sheets/) — interactive sheets, in the app and in a browser.
 - [Development Folder](/system-development/development-folder/) — working on systems in your own folder on a Mac (pre-release).

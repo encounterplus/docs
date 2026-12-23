@@ -112,6 +112,10 @@ the connection still carries it, so a player who goes looking can find it. What 
   [Shared Party Vision](/settings/external-screen/#shared-party-vision).
 - Markers placed on the DM layer are not sent. Pen and highlighter drawings are, whichever layer
   they were made on.
+- Whether a stat block, spell or character opens in the browser depends on the game system. If the
+  system draws that type only in the app, the player sees a message that the renderer isn't available
+  for it. System authors can fix that with an
+  [HTML template](/system-development/views/#which-renderer).
 - The log is shared both ways: players can chat and roll dice with `/roll 2d6+3` (or `/r`), and
   their rolls appear on your device. The web client shows them as [3D dice](#rolling-dice).
 

@@ -1,10 +1,33 @@
 ---
 title: Views
-description: Building detail screens — layout, view types, data iteration, computed attributes, partials and the HTML renderer.
+description: Building detail screens — choosing between HTML templates and native views, layout, view types, data iteration, computed attributes and partials.
 ---
 
-A **view definition** is the read-only detail screen for an entity type: the stat block, the spell
-card, the character sheet. It lives at `views/<label>.json` and is rendered natively.
+A **view** is the detail screen for an entity type: the stat block, the spell card, the character
+sheet. You can build it as an HTML template or as a native view definition.
+
+## Which renderer?
+
+Use an **HTML template** for new systems. The app and the browser show the same markup, so your
+players can open the entry during [remote play](/guides/remote-play/). A native view exists only in
+the app: in a browser, players get a message that the renderer isn't available for that entry.
+
+| Renderer | Built from | In the app | In a browser |
+| --- | --- | --- | --- |
+| `html` (recommended) | [`views/<name>.html`](#the-html-renderer) | Yes | Yes |
+| `sheet` ([preview](/system-development/sheets/)) | `sheets/<id>/` | Yes | Yes |
+| `native` | `views/<label>.json` | Yes | No |
+
+- Pick `html` for anything that mostly displays: creatures, spells, items.
+- Pick `sheet` for a character sheet with inputs and rules.
+- Pick `native` only when the type never needs to open in a browser.
+
+`native` is still what a type gets when `config.json` sets no renderer, so choose `html` or `sheet`
+[explicitly](#the-html-renderer).
+
+The next sections, from [Anatomy](#anatomy) to [Partials](#partials), and
+[Compact views](#compact-views) describe native view definitions.
+[Computed attributes](#computed-attributes) are there for every renderer.
 
 Reference: [ViewDefinition](/reference/schema/view-definition/).
 
@@ -393,7 +416,8 @@ column. Omit it and the full view is used at every width.
 
 ## The HTML renderer
 
-A type can be rendered by a web view instead of native views. Set it in `config.json`:
+This is the recommended way to build a view, and what makes a type readable in a browser. Set it in
+`config.json`:
 
 ```json
 "entities": {
@@ -426,9 +450,6 @@ itself keeps working: the second copy does nothing.
 {{ runtime }}
 {% for src in env.scripts %}<script src="{{ src }}"></script>{% endfor %}
 ```
-
-Use it when a layout genuinely wants a browser. Native views are faster, themed automatically and
-work on the player screen and remote clients without extra work, so they are the better default.
 
 For a full character sheet with inputs and rules, use the `sheet` renderer, which opens a
 [sheet](/system-development/sheets/) rather than a template. A template can still follow its entity

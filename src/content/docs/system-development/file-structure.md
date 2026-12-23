@@ -26,9 +26,9 @@ systems/<id>/
 │   ├── <label>.json         # the model schema of one entity type (preview)
 │   └── partials/*.json      # object types shared by every schema
 ├── views/
-│   ├── <label>.json         # the native detail view for one entity type
-│   ├── <label>-compact.json # the compact variant
-│   ├── <label>.html         # optional HTML template instead of a native view
+│   ├── <label>.html         # the HTML template for one entity type (recommended)
+│   ├── <label>.json         # a native detail view instead, shown only in the app
+│   ├── <label>-compact.json # the compact variant of a native view
 │   ├── partials/            # reusable view fragments (.json) and text partials (.md)
 │   └── transforms/*.json    # computed-attribute recipes
 ├── sheets/
@@ -132,9 +132,9 @@ entity definition's `label`:
 | --- | --- |
 | `forms/<label>.json` | the entity's editor |
 | `schemas/<label>.json` | the entity's [model schema](/system-development/schemas/) |
-| `views/<label>.json` | the entity's native detail view |
-| `views/<label>-compact.json` | the compact detail view (panels, small presentations) |
-| `views/<label>.html` | an HTML template, used when the entity is configured for the `html` renderer |
+| `views/<label>.html` | the entity's HTML template, used when it is configured for the `html` renderer ([recommended](/system-development/views/#which-renderer)) |
+| `views/<label>.json` | the entity's native detail view, shown only in the app |
+| `views/<label>-compact.json` | the compact native view (panels, small presentations) |
 | `themes/<label>.json` | a theme applied to that entity type |
 | `icons/<collection.label>.png` | the collection's icon in the library sidebar |
 | `<collection.label>.json` | the file name content of this type is imported from |

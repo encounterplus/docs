@@ -41,6 +41,9 @@ everything it needs. A sheet is drawn in the page, and changes as the entity cha
 | A template | The view mostly displays. It can still bind a few live values, see [Templates](#in-a-template) |
 | A sheet | The view is mostly inputs, tabs and rules, and should feel like an app |
 
+Both open in the app and in a browser, which [native views](/system-development/views/#which-renderer)
+don't.
+
 The two work well together. An entity type can open as a small GM card with a button to its sheet,
 which is how the Dragonbane system does it.
 
